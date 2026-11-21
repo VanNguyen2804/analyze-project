@@ -40,6 +40,7 @@ export class PredictionComponent {
   readonly error = signal('');
   readonly selectedPriority = signal<LabTicketPriority | null>(null);
   readonly selectedModel = signal('');
+  readonly expandedGroup = signal<string | null>(null);
   prioritizedTickets(group: LabPredictionGroup) {
     return [...group.tickets].sort(
       (a, b) => (this.priority(group, a.id)?.rank ?? 99) - (this.priority(group, b.id)?.rank ?? 99),
@@ -55,7 +56,7 @@ export class PredictionComponent {
     return hits >= 2
       ? 'Đã khớp ≥3 số lặp lại; thứ tự xét cả tỷ lệ và cỡ mẫu.'
       : hits === 1
-        ? 'Mới khớp ≥3 số một kỳ; cần thêm kết quả để đánh giá.'
+        ? 'Đã khớp ≥3 số một kỳ; được xếp trước dãy chưa trúng.'
         : 'Chưa ghi nhận kỳ khớp ≥3 số; ưu tiên thấp hơn dãy đã khớp.';
   }
   readonly copyMessage = signal('');
@@ -80,6 +81,7 @@ export class PredictionComponent {
       .pipe(
         tap(() => {
           this.response.set(null);
+          this.expandedGroup.set(null);
           this.error.set('');
           this.copyMessage.set('');
         }),

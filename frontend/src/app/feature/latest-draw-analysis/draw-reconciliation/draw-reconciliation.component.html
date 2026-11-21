@@ -1,4 +1,8 @@
 <section class="evaluation">
+  <p>
+    Các chỉ số dưới đây tổng hợp những kỳ đã đối soát. Một kỳ chỉ được tính ở mức ≥3 hoặc ≥4
+    khi có ít nhất một vé đạt ngưỡng đó. Xem số khớp trung bình để phân biệt các mô hình chưa đạt ngưỡng.
+  </p>
   <h3>Logistic và thuật toán trên cùng kỳ · 1 vé mỗi bên</h3>
   <p>
     Dùng vé Logistic slot 0 đã lưu, không chọn vé tốt nhất sau khi quay. Mỗi cặp chỉ đo các kỳ chung
@@ -24,8 +28,8 @@
               <tr>
                 <td>{{ e.algorithm }} · {{ e.modelVersion }}</td>
                 <td>{{ e.averageMatched | number: '1.2-2' }}</td>
-                <td>{{ e.hit3RatePercent | number: '1.1-1' }}%</td>
-                <td>{{ e.hit4RatePercent | number: '1.1-1' }}%</td>
+                <td>{{ drawHits(e.hit3RatePercent, e.evaluatedDraws) }}</td>
+                <td>{{ drawHits(e.hit4RatePercent, e.evaluatedDraws) }}</td>
               </tr>
             }
           </tbody>
@@ -88,13 +92,13 @@
         <span
           >Kỳ có vé ≥3:
           <strong>{{
-            e.hit3RatePercent === null ? 'N/A' : (e.hit3RatePercent | number: '1.1-1') + '%'
+            drawHits(e.hit3RatePercent, e.evaluatedDraws)
           }}</strong></span
         >
         <span
           >Kỳ có vé ≥4:
           <strong>{{
-            e.hit4RatePercent === null ? 'N/A' : (e.hit4RatePercent | number: '1.1-1') + '%'
+            drawHits(e.hit4RatePercent, e.evaluatedDraws)
           }}</strong></span
         >
       </div>

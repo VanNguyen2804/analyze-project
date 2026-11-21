@@ -167,7 +167,7 @@ h1 > span {
 }
 .lab-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 290px;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
 }
@@ -980,3 +980,10 @@ dd {
     transition: none !important;
   }
 }
+.lab [hidden] { display: none !important; }
+.section-switch { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
+.section-switch button { border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; background: #fff; color: var(--ink); cursor: pointer; }
+.section-switch button.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+.section-switch button:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+.lab-header { padding-top: 16px; padding-bottom: 16px; }
+.hero-tags { display: none; }

@@ -88,6 +88,16 @@ class AiLabPredictionsTest {
         Collections.reverse(rows);
         assertEquals(expected,AiLabPredictions.project(rows,target).stream().map(g->g.get("model")).toList());
     }
+    @Test void putsSingleWinningSlotBeforeAllNeverWinningSlots() {
+        var rows=new ArrayList<>(batch("model",target,"v1"));
+        rows.addAll(batch("model","2026-11-01","v1",2,2,2,3,2));
+        var priorities=(List<Map<String,Object>>)AiLabPredictions.project(rows,target).get(0).get("ticketPriorities");
+        assertEquals(3,priorities.get(0).get("slot"));
+        assertEquals(1,priorities.get(0).get("rank"));
+        assertEquals(1L,level(performance(priorities.get(0)),3).get("drawHits"));
+        for(var item:priorities.subList(1,5))assertEquals(0L,level(performance(item),3).get("drawHits"));
+    }
+
     @Test void ranksIndividualSlotsByTheirOwnHistoryAndReturnsActualResults() {
         List<Map<String,Object>> rows=new ArrayList<>(batch("model",target,"v2"));
         rows.addAll(batch("model","2026-11-01","v2",3,0,0,0,0));

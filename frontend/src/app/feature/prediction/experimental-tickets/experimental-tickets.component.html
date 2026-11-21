@@ -1,11 +1,7 @@
-<section class="experiment" aria-label="Vé thử nghiệm ghép tập trung" [attr.aria-busy]="loading()">
-  <header>
-    <div>
-      <span class="badge">THỬ NGHIỆM · {{ category() }}</span>
-      <h2>Ghép số tập trung</h2>
-    </div>
-    <span>{{ rows().length }} dãy đã chốt</span>
-  </header>
+<details class="experiment" aria-label="Vé thử nghiệm ghép tập trung" [attr.aria-busy]="loading()">
+  <summary>
+    <strong>Vé thử nghiệm</strong> · {{ category() }} · {{ rows().length }} dãy đã chốt
+  </summary>
   <p>
     Cùng mô hình Logistic, thử hai cách ghép với ngân sách 5 vé mỗi nhóm. Đang đo hiệu quả trên các
     kỳ tiếp theo.
@@ -43,4 +39,4 @@
       </div>
     </section>
   }
-</section>
+</details>

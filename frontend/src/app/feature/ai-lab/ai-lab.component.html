@@ -1,5 +1,4 @@
 <section class="lab" [attr.aria-busy]="busy()">
-  <app-lab-highlights [category]="category()" [tickets]="data()?.highlights ?? []" />
   <header class="lab-header">
     <div class="hero-copy">
       <div class="eyebrow">
@@ -62,8 +61,20 @@
     </div>
   }
 
-  <div class="lab-layout">
-    <div class="lab-main">
+  <nav class="section-switch" aria-label="Nội dung AI Lab">
+    @for (section of sections; track section.id) {
+      <button type="button" [class.active]="activeSection() === section.id"
+        [attr.aria-pressed]="activeSection() === section.id"
+        [attr.aria-controls]="'lab-' + section.id" (click)="activeSection.set(section.id)">
+        {{ section.label }}
+      </button>
+    }
+  </nav>
+  <div id="lab-upcoming" [hidden]="activeSection() !== 'upcoming'">
+    <app-lab-highlights [category]="category()" [tickets]="data()?.highlights ?? []" />
+  </div>
+  <div class="lab-layout" [hidden]="activeSection() !== 'models' && activeSection() !== 'guide'">
+    <div class="lab-main" id="lab-models" [hidden]="activeSection() !== 'models'">
       <div class="section-heading">
         <div>
           <span class="section-kicker">MODEL STUDIO</span>
@@ -313,7 +324,7 @@
       }
     </div>
 
-    <aside class="lab-sidebar">
+    <aside class="lab-sidebar" id="lab-guide" [hidden]="activeSection() !== 'guide'">
       <div class="protocol-card">
         <span class="section-kicker">CÁCH PHÒNG LAB HOẠT ĐỘNG</span>
         <h2>Một thử nghiệm.<br />Ba bước rõ ràng.</h2>
@@ -370,7 +381,7 @@
   </div>
 
   @if (data(); as lab) {
-    <section class="history-section" aria-labelledby="ticket-heading">
+    <section class="history-section" id="lab-history" [hidden]="activeSection() !== 'history'" aria-labelledby="ticket-heading">
       <div class="section-heading">
         <div>
           <span class="section-kicker">EXPERIMENT LOG</span>

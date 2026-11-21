@@ -12,4 +12,10 @@ import { DrawEvaluation, ModelComparison } from '../../../core/models/draw-repor
 export class DrawReconciliationComponent {
   readonly evaluation = input<DrawEvaluation[]>([]);
   readonly comparisons = input<ModelComparison[]>([]);
+
+  drawHits(rate: number | null, evaluatedDraws: number): string {
+    if (rate == null || evaluatedDraws <= 0) return 'Chưa đủ dữ liệu';
+    const hits = Math.round((rate * evaluatedDraws) / 100);
+    return `${hits}/${evaluatedDraws} kỳ`;
+  }
 }

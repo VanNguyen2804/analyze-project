@@ -29,6 +29,13 @@ export class AiLabComponent implements OnInit {
   readonly backend = inject(BackendReadinessService);
   readonly category = signal<LotteryCategory>('MEGA');
   readonly page = signal(0);
+  readonly activeSection = signal('upcoming');
+  readonly sections = [
+    { id: 'upcoming', label: 'Kỳ tới' },
+    { id: 'models', label: 'Mô hình' },
+    { id: 'history', label: 'Lịch sử vé' },
+    { id: 'guide', label: 'Hướng dẫn' },
+  ];
   readonly data = signal<LabOverview | undefined>(undefined);
   readonly busy = signal(false);
   readonly mutating = signal(false);

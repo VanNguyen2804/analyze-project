@@ -9,36 +9,22 @@
   background: linear-gradient(125deg, #281744, #171c36);
   color: #f5f0ff;
 }
-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: center;
+summary {
+  cursor: pointer;
 }
-h2 {
-  margin: 8px 0;
-  font-size: clamp(20px, 2vw, 25px);
+summary:focus-visible {
+  outline: 2px solid #f1d5ff;
+  outline-offset: 4px;
 }
 h3 {
   font-size: 16px;
   margin: 0;
 }
 p,
-header > span,
 article > span {
   color: #d4c6eb;
   font-size: 13px;
   line-height: 1.6;
-}
-.badge {
-  color: #ede0ff;
-  background: #68439b;
-  border-radius: 6px;
-  padding: 5px 8px;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.08em;
 }
 .group {
   border-top: 1px solid #72558e;

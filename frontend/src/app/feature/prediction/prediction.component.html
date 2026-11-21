@@ -3,7 +3,7 @@
     <div>
       <span class="eyebrow">AI LAB · DỰ ĐOÁN</span>
       <h1>Các dãy số cho kỳ tới</h1>
-      <p>Ưu tiên khớp ≥3 số lặp lại qua nhiều kỳ, kết hợp tỷ lệ và cỡ mẫu.</p>
+      <p>Các dãy từng khớp ≥3 số được xếp trước các dãy chưa trúng trong cùng thuật toán.</p>
     </div>
     <div class="category-switch" role="group" aria-label="Loại xổ số">
       <button
@@ -35,7 +35,8 @@
     </div>
   </div>
   <p class="explanation">
-    Xếp hạng ưu tiên thuật toán đã khớp ≥3 số ở ít nhất 2 kỳ, sau đó dùng điểm tỷ lệ điều chỉnh theo
+    Thuật toán từng khớp ≥3 số dù chỉ một kỳ được xếp trước nhóm chưa trúng.
+    Trong nhóm đã trúng, ưu tiên khớp ít nhất 2 kỳ, sau đó dùng điểm tỷ lệ điều chỉnh theo
     cỡ mẫu (cận dưới Wilson 95%). Khi bằng điểm, ưu tiên số kỳ khớp ≥3 nhiều hơn. Mẫu 1/1 được xếp
     sau nhóm đã khớp lặp lại. Điểm xếp hạng không phải xác suất trúng. Tỷ lệ tính theo
     <strong>kỳ có ít nhất một trong 5 vé khớp từ 3, 2 hoặc 1 số</strong>, trên toàn bộ kỳ đã đối
@@ -60,6 +61,9 @@
 
   <div class="model-list">
     @for (group of groups(); track group.cohort; let index = $index) {
+      @let groupKey = group.targetDate + ':' + group.cohort;
+      @let expanded = expandedGroup() === groupKey;
+      @let tickets = prioritizedTickets(group);
       <article class="model-card" [class.first]="index === 0">
         <header class="model-heading">
           <div class="model-title">
@@ -95,8 +99,8 @@
             <span> · Gần nhất {{ group.performance.latestHitDate | date: 'dd/MM/yyyy' }}</span>
           }
         </p>
-        <div class="tickets">
-          @for (ticket of prioritizedTickets(group); track ticket.id; let ticketIndex = $index) {
+        <div class="tickets" [id]="'prediction-tickets-' + index">
+          @for (ticket of expanded ? tickets : tickets.slice(0, 1); track ticket.id; let ticketIndex = $index) {
             <div class="ticket">
               @let priorityInfo = priority(group, ticket.id);
               <div class="ticket-label">
@@ -141,7 +145,7 @@
                 class="copy"
                 (click)="copyTicket(ticket.numbers)"
                 [attr.aria-label]="
-                  'Sao chép dãy ' + (ticketIndex + 1) + ' của ' + name(group.model)
+                  'Sao chép dãy ' + (priorityInfo ? priorityInfo.slot + 1 : ticketIndex + 1) + ' của ' + name(group.model)
                 "
               >
                 Sao chép
@@ -149,6 +153,18 @@
             </div>
           }
         </div>
+        @if (tickets.length > 1) {
+          <button
+            type="button"
+            class="more-tickets"
+            [attr.aria-expanded]="expanded"
+            [attr.aria-controls]="'prediction-tickets-' + index"
+            (click)="expandedGroup.set(expanded ? null : groupKey)"
+          >
+            {{ expanded ? 'Thu gọn' : 'Xem thêm ' + (tickets.length - 1) + ' dãy' }}
+            <span aria-hidden="true">{{ expanded ? '▴' : '▾' }}</span>
+          </button>
+        }
         @if (group.history.length) {
           <details class="history">
             <summary>Chi tiết {{ group.history.length }} nhóm phiên bản lịch sử</summary>
@@ -195,8 +211,9 @@
     </header>
     <p>{{ priorityReason(selected) }}</p>
     <p class="muted">
-      Lịch sử vị trí tạo dãy trong cùng phiên bản và cấu hình hiện tại, không phải lịch sử của đúng
-      6 số hiện tại. Ưu tiên trong cùng thuật toán: khớp ≥3 số ít nhất 2 kỳ, rồi xét tỷ lệ điều
+      Lịch sử vị trí tạo dãy của thuật toán, có thể gồm phiên bản cũ, không phải lịch sử của đúng
+      6 số hiện tại. Trong cùng thuật toán, dãy từng khớp ≥3 số đứng trước dãy chưa trúng.
+      Trong nhóm đã trúng, ưu tiên khớp ít nhất 2 kỳ, rồi xét tỷ lệ điều
       chỉnh cỡ mẫu (Wilson 95%); bằng điểm xét số kỳ khớp. Cùng thành tích giữ thứ tự vị trí. Đây
       không phải xác suất trúng.
     </p>

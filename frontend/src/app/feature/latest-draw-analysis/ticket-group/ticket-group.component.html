@@ -39,12 +39,22 @@
       ><span>số đã chọn</span>
     </div>
     <div>
-      <strong>{{ p.bestMatched ?? 'N/A' }}/6</strong><span>vé tốt nhất</span>
+      <strong>{{ p.bestMatched === null ? '—' : p.bestMatched + '/6' }}</strong><span>vé tốt nhất</span>
     </div>
     <div>
       <strong>{{ p.coverageCount }}/6</strong><span>độ phủ kết quả</span>
     </div>
   </div>
+  @if (p.ticketCount) {
+    <p>
+      Số vé theo mức khớp:
+      @for (count of p.matchHistogram; track $index) {
+        @if (count > 0) {
+          <strong> {{ $index }} số: {{ count }} vé. </strong>
+        }
+      }
+    </p>
+  }
   <p>
     {{ p.rawMatchedOccurrences }} lượt khớp, phủ {{ p.coverageCount }} số kết quả khác nhau:
     <strong>{{ p.coverage.join(' · ') || 'Không có' }}</strong

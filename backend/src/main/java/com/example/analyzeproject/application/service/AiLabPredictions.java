@@ -44,7 +44,8 @@ final class AiLabPredictions {
 
 
     private static void sortRanked(List<Map<String,Object>> result) {
-        result.sort(Comparator.<Map<String,Object>>comparingInt(r->hits(r,3)>=2?1:0).reversed()
+        result.sort(Comparator.<Map<String,Object>>comparingInt(r->hits(r,3)>0?1:0).reversed()
+                .thenComparing(Comparator.comparingInt((Map<String,Object> r)->hits(r,3)>=2?1:0).reversed())
                 .thenComparing(Comparator.comparingDouble(AiLabPredictions::rankingScore).reversed())
                 .thenComparing(Comparator.comparingLong((Map<String,Object> r)->hits(r,3)).reversed())
                 .thenComparing(Comparator.comparingDouble((Map<String,Object> r)->rate(r,3)).reversed())

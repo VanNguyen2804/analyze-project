@@ -1,5 +1,9 @@
 # Hiện trạng và hướng phát triển dự án
 
+## Ưu tiên dãy từng trúng — 21/11/2026
+
+Xếp thuật toán và vị trí dãy từng khớp ≥3 số trước nhóm chưa trúng, kể cả chỉ một kỳ. Trong nhóm đã trúng giữ ưu tiên lặp lại, Wilson và thứ tự phụ hiện có. Lịch sử theo vị trí tạo dãy có thể gồm phiên bản cũ, không phải lịch sử của đúng sáu số hiện tại.
+
 ## AI Lab và trang Dự đoán — Ghép vé thử nghiệm 15/11/2026
 
 Đã thêm `logistic_concentrated` (năm vé top 12), `logistic_hybrid` (ba vé top 12, hai vé phủ rộng) dùng cùng Logistic không feedback, snapshot/version riêng và đối chứng năm vé. Bổ sung source `logistic_feedback_coverage` với hash mới, giữ bản chốt production cũ. Lab thêm diagnostics độ phủ/vé tốt nhất/top-K và bảng phân tán; projection giữ ranking slot 0. Trang Dự đoán đọc endpoint đúng kỳ/đủ batch, hiển thị khối và bóng số tím, sao chép sáu số, hủy request khi đổi loại. Workspace/review nhận diện nguồn mới.

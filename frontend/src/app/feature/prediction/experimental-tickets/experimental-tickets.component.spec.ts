@@ -29,7 +29,8 @@ describe('Experimental prediction tickets', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.experiment')).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.numbers span').length).toBe(6);
-    expect(fixture.nativeElement.textContent).toContain('THỬ NGHIỆM');
+    expect(fixture.nativeElement.querySelector('summary').textContent).toContain('Vé thử nghiệm');
+    expect(fixture.nativeElement.querySelector('details').open).toBeFalse();
     fixture.componentRef.setInput('category', 'POWER');
     fixture.detectChanges();
     tick(0);
