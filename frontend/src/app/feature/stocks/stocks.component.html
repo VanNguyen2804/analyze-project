@@ -1,9 +1,9 @@
 <section class="stocks-page">
   <header class="page-heading">
     <div>
-      <p class="eyebrow">VIETNAM EQUITIES / POSITION DESK</p>
-      <h2>Chủ động với <span>vị thế của bạn.</span></h2>
-      <p class="muted">Nhập giá vốn và số lượng. Theo dõi kịch bản mua & bán từ biểu đồ nến.</p>
+      <p class="eyebrow">VIETNAM EQUITIES</p>
+      <h2>Phân tích <span>cổ phiếu</span></h2>
+      <p class="muted">Theo dõi điểm vào cho mã quan tâm hoặc lập kế hoạch cho vị thế đang giữ.</p>
     </div>
     <button class="secondary" (click)="refresh()" [disabled]="loading() || positionBusy()">
       {{ loading() ? 'Đang cập nhật…' : '↻ Cập nhật thị trường' }}
@@ -55,6 +55,13 @@
     <div class="notice danger" role="alert">{{ error() }}</div>
   }
   @if (data(); as s) {
+    <nav class="strategy-switch" aria-label="Chọn mục phân tích cổ phiếu">
+      <button type="button" [class.selected]="workspace() === 'ENTRY'" [attr.aria-pressed]="workspace() === 'ENTRY'" (click)="workspace.set('ENTRY')">Tìm điểm vào<small>Dành cho mã chưa sở hữu</small></button>
+      <button type="button" [class.selected]="workspace() === 'POSITION'" [attr.aria-pressed]="workspace() === 'POSITION'" (click)="workspace.set('POSITION')">Vị thế đang giữ<small>Phân tích theo giá vốn và số lượng</small></button>
+    </nav>
+    @if (workspace() === 'ENTRY') {
+      <app-stock-entry [snapshot]="s" />
+    } @else {
     <nav class="strategy-switch" aria-label="Chọn kế hoạch mua bán">
       <button type="button" [class.selected]="horizon() === 'SWING'" [attr.aria-pressed]="horizon() === 'SWING'" (click)="selectHorizon('SWING')">Lướt sóng<small>Kế hoạch ngắn hạn</small></button>
       <button type="button" [class.selected]="horizon() === 'LONG'" [attr.aria-pressed]="horizon() === 'LONG'" (click)="selectHorizon('LONG')">Dài hạn<small>Tích lũy và nắm giữ</small></button>
@@ -363,6 +370,7 @@
         }
       </div>
     </dialog>
+    }
     @if (s.data.warnings.length) {
       <details class="source-notices">
         <summary>Thông tin nguồn · {{ s.data.warnings.length }} lưu ý</summary>
@@ -373,7 +381,8 @@
     }
   }
   <footer class="disclaimer">
-    Kịch bản quản trị vị thế · trước phí và thuế · giao dịch chỉ được ghi nhận khi bạn xác nhận đã
-    thực hiện.
+    @if (workspace() === 'POSITION') {
+      Kịch bản quản trị vị thế · trước phí và thuế · giao dịch chỉ được ghi nhận khi bạn xác nhận đã thực hiện.
+    }
   </footer>
 </section>

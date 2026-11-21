@@ -1,5 +1,9 @@
 # Hiện trạng và hướng phát triển dự án
 
+## MEGA · Mở rộng Logistic ghép kết hợp
+
+Chốt nhóm ghép kết hợp 5 vé trước, rồi chốt 5 vé phủ rộng bổ sung từ cùng mô hình Logistic. Nhóm bổ sung loại các dãy đã chốt của nhóm chính và có mã riêng để đối soát độc lập với 5 vé tần suất và 5 vé ngẫu nhiên. Mỗi ngày quay vẫn là một kỳ đánh giá. Bản chốt cũ được giữ trong lịch sử; dấu phiên bản mã mới có thể tạo nhóm đánh giá mới.
+
 ## Ưu tiên dãy từng trúng — 21/11/2026
 
 Xếp thuật toán và vị trí dãy từng khớp ≥3 số trước nhóm chưa trúng, kể cả chỉ một kỳ. Trong nhóm đã trúng giữ ưu tiên lặp lại, Wilson và thứ tự phụ hiện có. Lịch sử theo vị trí tạo dãy có thể gồm phiên bản cũ, không phải lịch sử của đúng sáu số hiện tại.

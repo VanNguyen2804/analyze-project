@@ -105,10 +105,11 @@ describe('AI Lab prediction page', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     tick(0);
-    const model = group('recency', 50, 2, 4);
+    const model = group('logistic_hybrid', 50, 2, 4);
+    model.tickets.unshift({ ...model.tickets[0], id: 'lower-priority' });
     model.ticketPriorities = [
       {
-        ticketId: 'recency',
+        ticketId: 'logistic_hybrid',
         slot: 2,
         rank: 1,
         performance: model.performance,
@@ -123,8 +124,11 @@ describe('AI Lab prediction page', () => {
         ],
       },
     ];
-    http.expectOne(endpoint('MEGA')).flush(response([model]));
+    http.expectOne(endpoint('MEGA')).flush(response([group('recency', 75, 3, 4), model]));
     fixture.detectChanges();
+    const firstCard = fixture.nativeElement.querySelector('.model-card');
+    expect(firstCard.querySelector('h2').textContent).toContain('Logistic ghép kết hợp');
+    expect(firstCard.querySelectorAll('.ticket').length).toBe(1);
     fixture.nativeElement.querySelector('.history-trigger').click();
     fixture.detectChanges();
     const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');

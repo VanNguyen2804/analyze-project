@@ -11,7 +11,7 @@ import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, filter, switchMap, tap, timer } from 'rxjs';
 import { ForecastApiService } from '../../../core/services/forecast-api.service';
-import { LabTicket } from '../../../core/models/forecast.model';
+import { LabPredictionGroup, LabTicket } from '../../../core/models/forecast.model';
 import { LotteryCategory } from '../../../core/models/lottery-category.model';
 
 @Component({
@@ -24,6 +24,8 @@ import { LotteryCategory } from '../../../core/models/lottery-category.model';
 })
 export class ExperimentalTicketsComponent {
   readonly category = input<string>('MEGA');
+  readonly featuredModel = input<string>();
+  readonly predictions = input<LabPredictionGroup[]>([]);
   readonly rows = signal<LabTicket[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -35,13 +37,21 @@ export class ExperimentalTicketsComponent {
       { key: string; model: string; date: string; tickets: LabTicket[] }
     >();
     for (const row of this.rows()) {
+      if (row.model === this.featuredModel()) continue;
       const key = JSON.stringify([row.model, row.cohort, row.targetDate]);
       const group = groups.get(key);
       if (group) group.tickets.push(row);
       else groups.set(key, { key, model: row.model, date: row.targetDate, tickets: [row] });
     }
-    return [...groups.values()];
+    return [...groups.values()].map((group) => {
+      const performance = this.predictions().find(
+        (prediction) => prediction.model === group.model && prediction.targetDate === group.date
+          && prediction.cohort === group.tickets[0].cohort,
+      )?.performance;
+      return { ...group, performance, hit3: performance?.levels.find((level) => level.threshold === 3) };
+    });
   });
+  readonly ticketCount = computed(() => this.groups().reduce((count, group) => count + group.tickets.length, 0));
   constructor() {
     toObservable(this.category)
       .pipe(
@@ -74,7 +84,9 @@ export class ExperimentalTicketsComponent {
       .subscribe();
   }
   name(model: string) {
-    return model === 'logistic_concentrated' ? 'Ghép tập trung' : 'Kết hợp tập trung và phủ rộng';
+    if (model === 'logistic_concentrated') return 'Ghép tập trung';
+    if (model === 'logistic_hybrid_extra') return 'Ghép kết hợp · Phủ rộng bổ sung';
+    return 'Logistic ghép kết hợp';
   }
   async copy(ticket: LabTicket) {
     try {

@@ -132,7 +132,11 @@ class AiLabTest {
         when(store.feedbackSnapshots(anyString(),any(),anyInt(),any())).thenAnswer(call->new ArrayList<>(saved));
         doAnswer(call->{ List<Map<String,Object>> batch=call.getArgument(0); assertEquals(5,batch.size()); saved.addAll(batch); return null; }).when(store).captureBatch(anyList());
         var lab=new AiLabService(store,repository,true); lab.run();
-        assertEquals(AiLabModel.MODELS.size()*AiLabModel.BUDGET,saved.size());
+        int expectedBatches=AiLabModel.MODELS.size()+1;
+        assertEquals(expectedBatches*AiLabModel.BUDGET,saved.size());
+        assertTrue(saved.subList(0,5).stream().allMatch(f->"logistic_hybrid".equals(f.get("labModel"))));
+        assertTrue(saved.subList(5,10).stream().allMatch(f->"logistic_hybrid_extra".equals(f.get("labModel"))));
+        assertEquals(10,saved.subList(0,10).stream().map(f->f.get("numbers")).distinct().count());
         for(var f:saved) {
             assertTrue(ForecastProtocol.isProspective(f)); assertEquals(12,((List<?>)f.get("history")).size());
             assertEquals(6,((List<?>)f.get("frequencyNumbers")).size()); assertEquals(6,((List<?>)f.get("randomNumbers")).size());
@@ -141,7 +145,7 @@ class AiLabTest {
             assertEquals(saved.get(i).get("frequencyNumbers"),saved.get(i+5).get("frequencyNumbers"));
             assertEquals(saved.get(i).get("randomNumbers"),saved.get(i+5).get("randomNumbers"));
         }
-        lab.run(); assertEquals(AiLabModel.MODELS.size()*AiLabModel.BUDGET,saved.size()); verify(store,times(AiLabModel.MODELS.size())).captureBatch(anyList());
+        lab.run(); assertEquals(expectedBatches*AiLabModel.BUDGET,saved.size()); verify(store,times(expectedBatches)).captureBatch(anyList());
     }
     @Test void disabledCaptureStillReconcilesAndStaleHistoryDoesNotProduceTickets() {
         var store=mock(AiLabStore.class); var repository=mock(LotteryNumberRepository.class);

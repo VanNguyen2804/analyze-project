@@ -1,0 +1,22 @@
+:host { display: block; }
+.entry {
+  padding: clamp(14px, 3vw, 26px);
+  border: 1px solid #34465f;
+  border-radius: 12px;
+  background: #142133;
+  color: #e6eef8;
+}
+header, footer { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+header { justify-content: space-between; }
+h3, .label { margin: 0; }
+.label, dt, .muted { color: #afc3d9; font-size: 13px; }
+.status { padding: 8px 12px; border-radius: 6px; background: #423725; color: #ffe0a0; }
+.status.ready { background: #163e36; color: #a5f3d1; }
+.levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; }
+.levels > div { padding: 10px 14px; border: 1px solid #3a516d; border-radius: 8px; }
+dd { margin: 6px 0 0; font: 700 1.1rem Consolas, monospace; }
+summary { cursor: pointer; }
+li { margin-block: 5px; }
+footer { margin-top: 16px; }
+a { color: #9ce5de; }
+.deferred-chart { min-height: 220px; }

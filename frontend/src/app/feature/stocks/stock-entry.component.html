@@ -1,0 +1,46 @@
+<section class="entry" aria-labelledby="entry-title">
+  <header>
+    <div>
+      <p class="label">NẾN NGÀY · {{ snapshot().symbol }}</p>
+      <h3 id="entry-title">Điểm vào {{ snapshot().symbol }}</h3>
+    </div>
+    <strong class="status" [class.ready]="confirmedData() && recommendation()?.action === 'BUY'">{{ status() }}</strong>
+  </header>
+  @if (recommendation(); as r) {
+    @if (r.asOf !== null) {
+      <p class="muted">Nến dùng để đánh giá {{ r.asOf * 1000 | date: 'dd/MM/yyyy' : '+0700' }}
+        · Giá đóng {{ r.evaluatedPrice | number: '1.0-2' }} {{ r.unit === 'THOUSAND_VND' ? 'nghìn VND' : r.unit }}</p>
+    }
+    @if (r.action !== 'SELL') { <p>{{ r.summary }}</p> }
+    @if (levels().length) {
+      <dl class="levels">
+        @for (level of levels(); track level.title) {
+          <div><dt>{{ level.title }}</dt><dd>{{ level.price | number: '1.0-2' }}</dd></div>
+        }
+      </dl>
+      <p class="muted">{{ r.unit === 'THOUSAND_VND' ? 'Nghìn VND' : r.unit }}/cổ phiếu · Mốc theo kịch bản, trước phí và thuế.</p>
+    }
+    @if (r.buyConditions.length && r.action !== 'UNAVAILABLE') {
+      <details>
+        <summary>Điều kiện xác nhận điểm vào</summary>
+        <p>Khối lượng phiên đánh giá: {{ r.volumeRatio === null ? 'Chưa đủ mẫu' : (r.volumeRatio | number: '1.2-2') + '×' }} · Ngưỡng: {{ r.volumeConfirmation }}×</p>
+        <ul>@for (condition of r.buyConditions; track condition) { <li>{{ condition }}</li> }</ul>
+      </details>
+    }
+  } @else {
+    <p>Chưa có tín hiệu cho mã này. Hãy cập nhật dữ liệu thị trường.</p>
+  }
+  @if (candles().length) {
+    @defer (on viewport) {
+      <app-stock-chart [candles]="candles()" [initialVisibleBars]="90" [planLevels]="levels()" />
+    } @placeholder {
+      <div class="deferred-chart" aria-hidden="true"></div>
+    }
+  }
+  <footer>
+    @if (snapshot().symbol === 'VIC') {
+      <a href="https://www.hsx.vn/vi/quan-ly-niem-yet/co-phieu/vic/2239" target="_blank" rel="noopener noreferrer">Hồ sơ và công bố VIC trên HOSE ↗</a>
+    }
+    <a href="https://www.fidelity.com/learning-center/trading-investing/technical-analysis/technical-indicator-guide/atr" target="_blank" rel="noopener noreferrer">Cách đọc ATR ↗</a>
+  </footer>
+</section>

@@ -70,9 +70,6 @@
       </button>
     }
   </nav>
-  <div id="lab-upcoming" [hidden]="activeSection() !== 'upcoming'">
-    <app-lab-highlights [category]="category()" [tickets]="data()?.highlights ?? []" />
-  </div>
   <div class="lab-layout" [hidden]="activeSection() !== 'models' && activeSection() !== 'guide'">
     <div class="lab-main" id="lab-models" [hidden]="activeSection() !== 'models'">
       <div class="section-heading">

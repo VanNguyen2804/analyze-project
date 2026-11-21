@@ -70,20 +70,39 @@ public class AiLabService {
         this.challengersEnabled=challengersEnabled;
         codeVersion=WorkspaceProtocol.fingerprint(AiLabModel.class,AiLabModel.TrainingPolicy.class,AiLabService.class,AiLabFeedback.class,AiLabProbability.class,ForecastProtocol.class,DrawQuality.class,CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class);
     }
+    private static final String HYBRID = "logistic_hybrid";
+    private static final String HYBRID_EXTRA = "logistic_hybrid_extra";
+
     public static boolean experimental(String model) {
-        return Set.of("shrunk_frequency","logistic_coverage","logistic_feedback_coverage","logistic_concentrated","logistic_hybrid").contains(model);
+        return Set.of("shrunk_frequency","logistic_coverage","logistic_feedback_coverage","logistic_concentrated",HYBRID,HYBRID_EXTRA).contains(model);
     }
     public List<Map<String,Object>> experiments(String category) {
         if (!Set.of("MEGA","POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
         String target=ForecastProtocol.target(category,clock.instant()).toString();
         var current=readOverview(category).eligibleRows().stream().filter(r->target.equals(r.get("targetDate"))
-                && Set.of("logistic_concentrated","logistic_hybrid").contains(r.get("model"))
+                && Set.of("logistic_concentrated",HYBRID,HYBRID_EXTRA).contains(r.get("model"))
                 && (!(r.get("settlement") instanceof Map<?,?> e) || "PENDING".equals(e.get("status")))).toList();
         Map<String,List<Map<String,Object>>> batches=new TreeMap<>();
         current.forEach(r->batches.computeIfAbsent(r.get("model")+"|"+r.get("cohort"),key->new ArrayList<>()).add(r));
         return batches.values().stream().filter(b->b.size()==5 && b.stream().map(r->r.get("historyHash")).distinct().count()==1 && b.stream().map(r->r.get("slot")).collect(java.util.stream.Collectors.toSet()).equals(Set.of(0,1,2,3,4)) && b.stream().map(r->r.get("numbers")).distinct().count()==5)
+                .sorted(Comparator.comparingInt(b->experimentPriority(b.get(0).get("model"))))
                 .flatMap(Collection::stream).toList();
     }
+    private static int experimentPriority(Object model) {
+        if (HYBRID.equals(model)) return 0;
+        if (HYBRID_EXTRA.equals(model)) return 1;
+        return 2;
+    }
+
+    private static List<String> captureModels(String category) {
+        if (!"MEGA".equals(category)) return AiLabModel.MODELS;
+        var models = new ArrayList<>(AiLabModel.MODELS);
+        models.remove(HYBRID);
+        models.add(0, HYBRID_EXTRA);
+        models.add(0, HYBRID);
+        return models;
+    }
+
     public Map<String,Object> run() {
         if(!lock.tryLock()) return map("status","BUSY");
         try {
@@ -98,16 +117,24 @@ public class AiLabService {
                     String target=ForecastProtocol.target(category,now).toString();
                     AiLabModel.Fit logisticBase=null;AiLabFeedback.Evidence feedback=null;
                     List<List<Integer>> frequency=null,random=null;
-                    for(String model:AiLabModel.MODELS) {
+                    List<?> hybridTickets=List.of();
+                    for(String model:captureModels(category)) {
                         if(!challengersEnabled && experimental(model)) continue;
                         String prefix=category+":"+target+":lab-"+model+"-";
-                        if(ids.contains(prefix+0)) { outcomes.add(map("category",category,"model",model,"status","ALREADY_SAVED")); continue; }
+                        if(ids.contains(prefix+0)) {
+                            if(HYBRID.equals(model) && "MEGA".equals(category) && !ids.contains(category+":"+target+":lab-"+HYBRID_EXTRA+"-0")) {
+                                var existing=store.snapshotsForTarget(category,target).stream().filter(f->HYBRID.equals(f.get("labModel"))).toList();
+                                if(completeBatch(existing))hybridTickets=existing.stream().map(f->f.get("numbers")).toList();
+                            }
+                            outcomes.add(map("category",category,"model",model,"status","ALREADY_SAVED")); continue; }
+                        if (HYBRID_EXTRA.equals(model) && hybridTickets.isEmpty()) continue;
                         var config=map("protocol",AiLabModel.VERSION,"budget",AiLabModel.BUDGET,"epochs",80,"learningRate",0.2,"l2",0.05,
                                 "features",List.of("frequency","recent10","decay10","gap30"),"minimumDraws",60,"windowDraws",30,"minimumWindowHitRate",0.5);
                         config.put("feedbackPolicy",AiLabModel.usesFeedback(model)?map("version","dense-signed-feedback-v1","learningRate",feedbackPolicy.learningRate(),"selectedExtraWeight",feedbackPolicy.selectedExtraWeight(),"maximumDraws",feedbackPolicy.maximumDraws()):map("version","not_applied"));
                         if (model.equals("logistic_concentrated") || model.equals("logistic_hybrid")) config.put("concentrationPolicy",model.equals("logistic_hybrid")?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused());
                         config.put("generatorPolicy", model.equals("logistic_concentrated") || model.equals("logistic_hybrid") ? ConcentratedPortfolio.VERSION : AiLabModel.usesCoverage(model) ? CoveragePortfolio.VERSION : "seeded-weighted-v1");
-                        if (AiLabModel.usesCoverage(model)) config.put("coveragePolicy", CoveragePortfolio.Policy.defaults());
+                        if (AiLabModel.usesCoverage(model) || HYBRID_EXTRA.equals(model)) config.put("coveragePolicy", CoveragePortfolio.Policy.defaults());
+                        if (HYBRID_EXTRA.equals(model)) config.put("generatorPolicy", "hybrid-extra-coverage-v1");
                         if ("shrunk_frequency".equals(model)) config.put("priorDraws", 16);
                         // Validate freshness before fitting; do not capture a partially trained or stale batch.
                         ForecastProtocol.prepare(history,category,"validation",AiLabModel.VERSION,codeVersion,config,List.of(1,2,3,4,5,6),now);
@@ -120,7 +147,9 @@ public class AiLabService {
                         }
                         var fit=AiLabModel.usesFeedback(model)?AiLabModel.applyFeedback(logisticBase,history,category,feedback.rounds(),feedbackPolicy)
                                 :model.startsWith("logistic")?logisticBase:AiLabModel.fit(history,category,model);var modelScores=fit.scores();
-                        var tickets=(model.equals("logistic_concentrated") || model.equals("logistic_hybrid"))
+                        var tickets=HYBRID_EXTRA.equals(model)
+                                ? ConcentratedPortfolio.hybridExtra(PredictionExplanation.ranking(modelScores),modelScores.length-1,seed,hybridTickets)
+                                : (model.equals("logistic_concentrated") || model.equals("logistic_hybrid"))
                                 ? ConcentratedPortfolio.select(PredictionExplanation.ranking(modelScores),modelScores.length-1,AiLabModel.BUDGET,seed,model.equals("logistic_hybrid")?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused())
                                 : AiLabModel.usesCoverage(model)
                                 ? CoveragePortfolio.select(PredictionExplanation.ranking(modelScores),modelScores.length-1,AiLabModel.BUDGET,seed,CoveragePortfolio.Policy.defaults())
@@ -134,7 +163,7 @@ public class AiLabService {
                             var f=ForecastProtocol.prepare(history,category,"lab-"+model+"-"+slot,AiLabModel.VERSION,codeVersion,config,tickets.get(slot),capturedAt);
                             var explanation=PredictionExplanation.lab(fit,model);
                             if(AiLabModel.usesFeedback(model))explanation.put("feedback",feedback.audit());
-                            explanation.put("selectionPolicy",config.get("generatorPolicy").equals(ConcentratedPortfolio.VERSION)?ConcentratedPortfolio.VERSION:AiLabModel.usesCoverage(model)?CoveragePortfolio.VERSION:slot==0?"top_six":"seeded_weighted_sample");
+                            explanation.put("selectionPolicy",HYBRID_EXTRA.equals(model)?config.get("generatorPolicy"):config.get("generatorPolicy").equals(ConcentratedPortfolio.VERSION)?ConcentratedPortfolio.VERSION:AiLabModel.usesCoverage(model)?CoveragePortfolio.VERSION:slot==0?"top_six":"seeded_weighted_sample");
                             f.put("experimentId","vietlott-challengers-2026-11");
                             f.put("modelPolicyVersion",model+":v1");
                             f.put("evaluationVersion","lab-outcomes-v2");
@@ -144,6 +173,7 @@ public class AiLabService {
                         if(!ForecastProtocol.target(category,clock.instant()).toString().equals(target)) throw new IllegalStateException("CUTOFF_CHANGED");
                         if(Thread.currentThread().isInterrupted())throw new IllegalStateException("Tác vụ đã hết thời gian xử lý.");
                         store.captureBatch(batch);
+                        if(HYBRID.equals(model))hybridTickets=tickets;
                         outcomes.add(map("category",category,"model",model,"status","SAVED"));
                     }
                 } catch(Exception e) { outcomes.add(map("category",category,"status","NOT_SAVED","message",Objects.toString(e.getMessage(),"Error"))); }

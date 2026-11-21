@@ -33,6 +33,7 @@ import {
   StockPlanLevel,
 } from '../../core/models/stock.model';
 import { StockChartComponent } from './stock-chart.component';
+import { StockEntryComponent } from './stock-entry.component';
 import { StockRecommendationComponent } from './stock-recommendation.component';
 import { StockDailyDeskComponent } from './stock-daily-desk.component';
 import { StockPositionFormComponent } from './stock-position-form.component';
@@ -50,6 +51,7 @@ import { StockPositionSessions, newStockPosition } from './stock-position-sessio
     DatePipe,
     RouterLink,
     StockChartComponent,
+    StockEntryComponent,
     StockRecommendationComponent,
     StockDailyDeskComponent,
     StockPositionFormComponent,
@@ -60,6 +62,7 @@ import { StockPositionSessions, newStockPosition } from './stock-position-sessio
   styleUrl: './stocks.component.css',
 })
 export class StocksComponent implements OnInit {
+  readonly workspace = signal<'ENTRY' | 'POSITION'>('ENTRY');
   readonly backend = inject(BackendReadinessService);
   private readonly api = inject(StockApiService);
   private readonly router = inject(Router);

@@ -46,7 +46,7 @@ describe('AI lab', () => {
     fixture.destroy();
     http.verify({ ignoreCancelled: true });
   });
-  it('places current predictions from historically successful models before the Lab header', () => {
+  it('opens models by default and leaves upcoming predictions off the Lab page', () => {
     http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush({
       ...payload,
       rows: [],
@@ -66,15 +66,9 @@ describe('AI lab', () => {
       ],
     });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.lab').firstElementChild.tagName).toBe(
-      'APP-LAB-HIGHLIGHTS',
-    );
-    expect(fixture.nativeElement.querySelector('app-lab-highlights').textContent).toContain(
-      'Tần suất suy giảm theo thời gian',
-    );
-    expect(fixture.nativeElement.querySelector('app-lab-highlights').textContent).toContain(
-      '08/11/2026',
-    );
+    expect(fixture.nativeElement.querySelector('#lab-models').hidden).toBeFalse();
+    expect(fixture.nativeElement.querySelector('[aria-controls="lab-upcoming"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-lab-highlights')).toBeNull();
   });
   it('loads read-only data and cancels category requests', () => {
     const old = http.expectOne(`${base}?category=MEGA&page=0&async=true`);

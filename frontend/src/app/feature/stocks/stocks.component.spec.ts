@@ -295,6 +295,10 @@ describe('Stocks page', () => {
     expect(harness.routeNativeElement?.querySelector('input[name="buyFee"]')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('input[name="sellCost"]')).toBeNull();
     expect(harness.routeNativeElement?.querySelector('input[name="maxLoss"]')).toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-stock-entry')).not.toBeNull();
+    expect(harness.routeNativeElement?.querySelector('app-stock-position-form')).toBeNull();
+    page.workspace.set('POSITION');
+    harness.detectChanges();
     expect(
       !!harness.routeNativeElement?.querySelector(
         '.main-grid .position-workspace app-stock-position-form',
@@ -359,6 +363,9 @@ describe('Stocks page', () => {
     http.expectOne((r) => r.url.endsWith('/FPT/analysis')).flush(data);
     harness.detectChanges();
     const root = harness.routeNativeElement!;
+    expect(root.querySelector('app-stock-entry')?.textContent).toContain('Chờ xác minh dữ liệu');
+    (harness.routeDebugElement!.componentInstance as StocksComponent).workspace.set('POSITION');
+    harness.detectChanges();
     const dialog = root.querySelector('dialog')!;
     dialog.showModal();
     (harness.routeDebugElement!.componentInstance as StocksComponent).marketTab.set('context');

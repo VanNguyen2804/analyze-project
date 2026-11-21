@@ -64,14 +64,16 @@ export class PredictionComponent {
     const value = this.response();
     return value?.category === this.category() ? value : null;
   });
-  readonly groups = computed(() =>
-    (this.view()?.groups ?? []).filter(
+  readonly groups = computed(() => {
+    const groups = (this.view()?.groups ?? []).filter(
       (group) =>
-        !this.isExperiment(group.model) &&
+        (this.isFeatured(group.model) || !this.isExperiment(group.model)) &&
         group.targetDate === this.view()?.targetDate &&
         Date.parse(`${group.targetDate}T18:00:00+07:00`) > this.now(),
-    ),
-  );
+    );
+    return groups.sort((a, b) => Number(this.isFeatured(b.model)) - Number(this.isFeatured(a.model)));
+  });
+  readonly featuredModel = computed(() => this.groups().find((group) => this.isFeatured(group.model))?.model);
   readonly ticketCount = computed(() =>
     this.groups().reduce((sum, group) => sum + group.tickets.length, 0),
   );
@@ -123,7 +125,10 @@ export class PredictionComponent {
     return performance.levels.find((level) => level.threshold === threshold);
   }
   isExperiment(model: string) {
-    return model === 'logistic_concentrated' || model === 'logistic_hybrid';
+    return ['logistic_concentrated', 'logistic_hybrid', 'logistic_hybrid_extra'].includes(model);
+  }
+  isFeatured(model: string) {
+    return this.category() === 'MEGA' && model === 'logistic_hybrid';
   }
   name(model: string) {
     return (
@@ -133,6 +138,7 @@ export class PredictionComponent {
           logistic_no_feedback: 'Logistic không feedback',
           logistic_feedback_coverage: 'Logistic học phản hồi + độ phủ',
           logistic_coverage: 'Logistic + ghép vé độ phủ',
+          logistic_hybrid: 'Logistic ghép kết hợp',
           shrunk_frequency: 'Tần suất làm trơn',
           recency: 'Tần suất suy giảm theo thời gian',
         } as Record<string, string>

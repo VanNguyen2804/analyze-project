@@ -15,6 +15,11 @@ public final class ConcentratedPortfolio {
         public static Policy hybrid() { return new Policy(12, 3, .15); }
     }
     private ConcentratedPortfolio() {}
+    public static List<List<Integer>> hybridExtra(List<Integer> ranking, int max, String seed, List<?> primary) {
+        return CoveragePortfolio.select(ranking, max, 2 * AiLabModel.BUDGET, seed + ":hybrid-extra",
+                        CoveragePortfolio.Policy.defaults()).stream()
+                .filter(ticket -> !primary.contains(ticket)).limit(AiLabModel.BUDGET).toList();
+    }
     public static List<List<Integer>> select(List<Integer> ranking, int max, int budget, String seed, Policy policy) {
         if ((max != 45 && max != 55) || budget < 1 || budget > 5 || ranking.size() != max
                 || new HashSet<>(ranking).size() != max || ranking.stream().anyMatch(n -> n == null || n < 1 || n > max))

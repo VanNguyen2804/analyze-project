@@ -1,11 +1,11 @@
 :host {
   display: block;
-  margin-bottom: 24px;
+  margin-block: 20px 0;
 }
 .experiment {
   padding: clamp(16px, 3vw, 26px);
   border: 1px solid #a78bfa;
-  border-radius: 20px;
+  border-radius: 10px;
   background: linear-gradient(125deg, #281744, #171c36);
   color: #f5f0ff;
 }
@@ -54,9 +54,11 @@ article {
   place-items: center;
   width: 34px;
   height: 34px;
-  border-radius: 50%;
-  background: #d7b7ff;
-  color: #29133f;
+  border: 1px solid #a882cb;
+  border-radius: 6px;
+  background: #4a3262;
+  color: #f3e6ff;
+  font-family: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
   font-size: 13px;
   font-weight: 800;
 }

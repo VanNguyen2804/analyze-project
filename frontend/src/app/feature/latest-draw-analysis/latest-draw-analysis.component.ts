@@ -119,6 +119,7 @@ export class LatestDrawAnalysisComponent implements OnInit {
             { id: 'lab-shrunk_frequency', name: 'AI Lab · Tần suất làm trơn' },
             { id: 'lab-logistic_concentrated', name: 'AI Lab · Ghép tập trung' },
             { id: 'lab-logistic_hybrid', name: 'AI Lab · Ghép kết hợp' },
+            { id: 'lab-logistic_hybrid_extra', name: 'AI Lab · Phủ rộng bổ sung' },
             { id: 'lab-logistic_feedback_coverage', name: 'AI Lab · Feedback và độ phủ' },
             { id: 'lab-logistic_coverage', name: 'AI Lab · Logistic + độ phủ' },
           ];

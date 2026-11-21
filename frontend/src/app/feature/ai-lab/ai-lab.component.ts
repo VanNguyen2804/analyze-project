@@ -1,4 +1,3 @@
-import { LabHighlightsComponent } from '../../share/components/lab-highlights/lab-highlights.component';
 import { ForecastApiService } from '../../core/services/forecast-api.service';
 import { LotteryCategory } from '../../core/models/lottery-category.model';
 import { LabGroup, LabOverview, LabTicket } from '../../core/models/forecast.model';
@@ -21,7 +20,7 @@ import { BackendReadinessService } from '../../core/services/backend-readiness.s
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-ai-lab',
   standalone: true,
-  imports: [LabHighlightsComponent, DatePipe, LabProgressComponent],
+  imports: [DatePipe, LabProgressComponent],
   templateUrl: './ai-lab.component.html',
   styleUrl: './ai-lab.component.css',
 })
@@ -29,9 +28,8 @@ export class AiLabComponent implements OnInit {
   readonly backend = inject(BackendReadinessService);
   readonly category = signal<LotteryCategory>('MEGA');
   readonly page = signal(0);
-  readonly activeSection = signal('upcoming');
+  readonly activeSection = signal('models');
   readonly sections = [
-    { id: 'upcoming', label: 'Kỳ tới' },
     { id: 'models', label: 'Mô hình' },
     { id: 'history', label: 'Lịch sử vé' },
     { id: 'guide', label: 'Hướng dẫn' },
@@ -124,6 +122,7 @@ export class AiLabComponent implements OnInit {
   name(model: string) {
     if (model === 'logistic_concentrated') return 'Thử nghiệm ghép tập trung · top 12';
     if (model === 'logistic_hybrid') return 'Thử nghiệm kết hợp · tập trung và phủ rộng';
+    if (model === 'logistic_hybrid_extra') return 'Ghép kết hợp · Phủ rộng bổ sung';
     if (model === 'logistic_feedback_coverage') return 'Logistic + feedback + độ phủ';
     if (model === 'shrunk_frequency') return 'Tần suất làm trơn (prior 16 kỳ)';
     if (model === 'logistic_coverage') return 'Logistic + ghép vé độ phủ (không feedback)';

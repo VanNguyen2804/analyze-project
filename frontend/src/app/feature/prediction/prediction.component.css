@@ -1,5 +1,6 @@
 :host {
   display: block;
+  --data-font: 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
 }
 .prediction-page {
   max-width: 1240px;
@@ -7,7 +8,17 @@
   padding: clamp(18px, 3vw, 34px);
   color: #e5edf5;
   background: #0e1625;
-  border-radius: 22px;
+  border: 1px solid #273a50;
+  border-radius: 14px;
+}
+.page-heading {
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid #293d52;
+  border-radius: 10px;
+  background-color: #111d2d;
+  background-image: linear-gradient(#27475a40 1px, transparent 1px),
+    linear-gradient(90deg, #27475a40 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 .page-heading,
 .toolbar,
@@ -22,6 +33,7 @@
   flex-wrap: wrap;
 }
 .eyebrow {
+  font-family: var(--data-font);
   color: #67dfc0;
   font-size: 11px;
   font-weight: 700;
@@ -91,6 +103,10 @@ a {
   margin: 0 0 24px;
   max-width: 920px;
 }
+.explanation summary {
+  color: #a2dcd1;
+  width: fit-content;
+}
 .explanation strong {
   color: #d3e4f0;
   font-weight: 500;
@@ -103,11 +119,15 @@ a {
   background: #141f30;
   border: 1px solid #2b3b51;
   padding: clamp(16px, 2vw, 25px);
-  border-radius: 17px;
+  border-radius: 10px;
   min-width: 0;
 }
 .model-card.first {
   border-color: #428e7d;
+}
+.model-card.featured {
+  border-inline-start: 3px solid #69dec1;
+  background: linear-gradient(135deg, #172d37, #141f30 45%);
 }
 .model-title {
   justify-content: flex-start;
@@ -120,7 +140,8 @@ a {
   width: 35px;
   height: 35px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 6px;
+  font-family: var(--data-font);
   background: #25364c;
   color: #c5d8eb;
   font-weight: 700;
@@ -142,7 +163,7 @@ h2 {
   min-width: 90px;
   padding: 9px 13px;
   border: 1px solid #33465d;
-  border-radius: 11px;
+  border-radius: 6px;
 }
 .rate span,
 .rate small {
@@ -155,6 +176,7 @@ h2 {
   margin: 5px 0;
   font-size: 21px;
   color: #e3edf8;
+  font-family: var(--data-font);
 }
 .rate.primary {
   border-color: #386e62;
@@ -190,11 +212,18 @@ h2 {
   place-items: center;
   height: 32px;
   width: 32px;
-  border-radius: 50%;
-  background: #25394f;
+  border: 1px solid #405f79;
+  border-radius: 6px;
+  background: #1a2c40;
   color: #e8f3fc;
+  font-family: var(--data-font);
   font-weight: 700;
   font-size: 13px;
+}
+.featured .ticket:first-child .numbers span {
+  background: #183a3b;
+  border-color: #428b7c;
+  color: #b2f5e0;
 }
 .copy {
   padding: 6px 10px;
