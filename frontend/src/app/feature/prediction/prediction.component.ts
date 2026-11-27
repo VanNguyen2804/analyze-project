@@ -1,4 +1,3 @@
-import { ExperimentalTicketsComponent } from './experimental-tickets/experimental-tickets.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -23,7 +22,7 @@ import {
 @Component({
   selector: 'app-prediction',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, ExperimentalTicketsComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   templateUrl: './prediction.component.html',
   styleUrl: './prediction.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,12 +127,13 @@ export class PredictionComponent {
     return ['logistic_concentrated', 'logistic_hybrid', 'logistic_hybrid_extra'].includes(model);
   }
   isFeatured(model: string) {
-    return this.category() === 'MEGA' && model === 'logistic_hybrid';
+    return model === 'consensus';
   }
   name(model: string) {
     return (
       (
         {
+          consensus: 'Tổng hợp đa thuật toán',
           logistic: 'Logistic Regression',
           logistic_no_feedback: 'Logistic không feedback',
           logistic_feedback_coverage: 'Logistic học phản hồi + độ phủ',

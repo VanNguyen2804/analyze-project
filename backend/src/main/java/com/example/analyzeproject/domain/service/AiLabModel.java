@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 public final class AiLabModel {
     public static final String VERSION = "ai-lab-dense-feedback-v2";
     public static final int BUDGET = 5;
-    public static final List<String> MODELS = List.of("logistic", "logistic_no_feedback", "recency", "shrunk_frequency", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid");
+    public static final List<String> MODELS = List.of("consensus", "logistic", "logistic_no_feedback", "recency", "shrunk_frequency", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid");
     public static boolean usesFeedback(String model) { return Set.of("logistic", "logistic_feedback_coverage").contains(model); }
     public static boolean usesCoverage(String model) { return Set.of("logistic_coverage", "logistic_feedback_coverage").contains(model); }
     private AiLabModel() {}
@@ -86,6 +86,21 @@ public final class AiLabModel {
     public static Fit fit(List<LotteryNumber> input, String category, String model, TrainingPolicy policy) {
         if (!Set.of("MEGA", "POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
         if (Set.of("logistic_no_feedback", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid").contains(model)) model = "logistic";
+        if ("consensus".equals(model)) {
+            Fit base = fit(input, category, "logistic_no_feedback", policy);
+            var sources = List.of(base.scores(), fit(input, category, "recency", policy).scores(),
+                    fit(input, category, "shrunk_frequency", policy).scores());
+            double[] combined = new double[base.scores().length];
+            Set<List<Integer>> seen = new HashSet<>();
+            for (double[] source : sources) {
+                var ranking = IntStream.range(1, source.length).boxed()
+                        .sorted(Comparator.<Integer>comparingDouble(n -> source[n]).reversed().thenComparingInt(n -> n)).toList();
+                if (!seen.add(ranking)) continue;
+                for (int i = 0; i < ranking.size(); i++) combined[ranking.get(i)] += 1.0 / (i + 1);
+            }
+            for (int n = 1; n < combined.length; n++) combined[n] /= seen.size();
+            return new Fit(combined, base.features(), base.weights());
+        }
         var rows = DrawQuality.history(input).stream().filter(r -> category.equals(r.getCategory()))
                 .sorted(Comparator.comparing(LotteryNumber::getDrawDate)).toList();
         if (policy.windowDraws() > 0) rows = rows.subList(Math.max(0, rows.size() - policy.windowDraws()), rows.size());

@@ -18,7 +18,8 @@ class AiLabFeedbackTest {
         when(repository.findAllByOrderByDrawDateDescCreatedAtDesc()).thenReturn(known());
         doAnswer(call->{saved.addAll((List<Map<String,Object>>)call.getArgument(0));return null;}).when(store).captureBatch(anyList());
         var service=new AiLabService(store,repository,true,AiLabModel.FeedbackPolicy.defaults(),Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"),ZoneOffset.UTC),false);
-        service.run();assertEquals(15,saved.size());
+        service.run();assertEquals(20,saved.size());
+        assertEquals(5,saved.stream().filter(f -> "consensus".equals(f.get("labModel"))).count());
         assertTrue(saved.stream().noneMatch(f->AiLabService.experimental(Objects.toString(f.get("labModel")))));
         String hash=ForecastProtocol.hash(saved);service.run();assertEquals(hash,ForecastProtocol.hash(saved));
         verify(store,times(2)).reconcile(anyList(),any());

@@ -84,6 +84,8 @@ describe('AI Lab prediction page', () => {
     fixture.detectChanges();
     const cards = fixture.nativeElement.querySelectorAll('.model-card');
     expect(cards.length).toBe(3);
+    expect(fixture.nativeElement.querySelector('app-experimental-tickets')).toBeNull();
+    http.expectNone((req) => req.url.endsWith('/api/ai-lab/experiments'));
     expect(cards[0].querySelector('h2').textContent).toContain('phản hồi');
     expect(cards[1].textContent).toContain('28.6%');
     expect(cards[1].textContent).toContain('2/7 kỳ');
@@ -105,11 +107,11 @@ describe('AI Lab prediction page', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     tick(0);
-    const model = group('logistic_hybrid', 50, 2, 4);
+    const model = group('consensus', 50, 2, 4);
     model.tickets.unshift({ ...model.tickets[0], id: 'lower-priority' });
     model.ticketPriorities = [
       {
-        ticketId: 'logistic_hybrid',
+        ticketId: 'consensus',
         slot: 2,
         rank: 1,
         performance: model.performance,
@@ -127,7 +129,7 @@ describe('AI Lab prediction page', () => {
     http.expectOne(endpoint('MEGA')).flush(response([group('recency', 75, 3, 4), model]));
     fixture.detectChanges();
     const firstCard = fixture.nativeElement.querySelector('.model-card');
-    expect(firstCard.querySelector('h2').textContent).toContain('Logistic ghép kết hợp');
+    expect(firstCard.querySelector('h2').textContent).toContain('Tổng hợp đa thuật toán');
     expect(firstCard.querySelectorAll('.ticket').length).toBe(1);
     fixture.nativeElement.querySelector('.history-trigger').click();
     fixture.detectChanges();

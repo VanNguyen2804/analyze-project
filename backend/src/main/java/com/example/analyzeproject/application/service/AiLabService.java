@@ -131,10 +131,11 @@ public class AiLabService {
                         var config=map("protocol",AiLabModel.VERSION,"budget",AiLabModel.BUDGET,"epochs",80,"learningRate",0.2,"l2",0.05,
                                 "features",List.of("frequency","recent10","decay10","gap30"),"minimumDraws",60,"windowDraws",30,"minimumWindowHitRate",0.5);
                         config.put("feedbackPolicy",AiLabModel.usesFeedback(model)?map("version","dense-signed-feedback-v1","learningRate",feedbackPolicy.learningRate(),"selectedExtraWeight",feedbackPolicy.selectedExtraWeight(),"maximumDraws",feedbackPolicy.maximumDraws()):map("version","not_applied"));
-                        if (model.equals("logistic_concentrated") || model.equals("logistic_hybrid")) config.put("concentrationPolicy",model.equals("logistic_hybrid")?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused());
-                        config.put("generatorPolicy", model.equals("logistic_concentrated") || model.equals("logistic_hybrid") ? ConcentratedPortfolio.VERSION : AiLabModel.usesCoverage(model) ? CoveragePortfolio.VERSION : "seeded-weighted-v1");
+                        if (model.equals("consensus") || model.equals("logistic_concentrated") || model.equals("logistic_hybrid")) config.put("concentrationPolicy",(model.equals("consensus") || model.equals("logistic_hybrid"))?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused());
+                        config.put("generatorPolicy", model.equals("consensus") || model.equals("logistic_concentrated") || model.equals("logistic_hybrid") ? ConcentratedPortfolio.VERSION : AiLabModel.usesCoverage(model) ? CoveragePortfolio.VERSION : "seeded-weighted-v1");
                         if (AiLabModel.usesCoverage(model) || HYBRID_EXTRA.equals(model)) config.put("coveragePolicy", CoveragePortfolio.Policy.defaults());
                         if (HYBRID_EXTRA.equals(model)) config.put("generatorPolicy", "hybrid-extra-coverage-v1");
+                        if ("consensus".equals(model)) config.put("fusionPolicy", "equal-reciprocal-rank-distinct-logistic-recency-frequency-v1");
                         if ("shrunk_frequency".equals(model)) config.put("priorDraws", 16);
                         // Validate freshness before fitting; do not capture a partially trained or stale batch.
                         ForecastProtocol.prepare(history,category,"validation",AiLabModel.VERSION,codeVersion,config,List.of(1,2,3,4,5,6),now);
@@ -149,8 +150,8 @@ public class AiLabService {
                                 :model.startsWith("logistic")?logisticBase:AiLabModel.fit(history,category,model);var modelScores=fit.scores();
                         var tickets=HYBRID_EXTRA.equals(model)
                                 ? ConcentratedPortfolio.hybridExtra(PredictionExplanation.ranking(modelScores),modelScores.length-1,seed,hybridTickets)
-                                : (model.equals("logistic_concentrated") || model.equals("logistic_hybrid"))
-                                ? ConcentratedPortfolio.select(PredictionExplanation.ranking(modelScores),modelScores.length-1,AiLabModel.BUDGET,seed,model.equals("logistic_hybrid")?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused())
+                                : (model.equals("consensus") || model.equals("logistic_concentrated") || model.equals("logistic_hybrid"))
+                                ? ConcentratedPortfolio.select(PredictionExplanation.ranking(modelScores),modelScores.length-1,AiLabModel.BUDGET,seed,(model.equals("consensus") || model.equals("logistic_hybrid"))?ConcentratedPortfolio.Policy.hybrid():ConcentratedPortfolio.Policy.focused())
                                 : AiLabModel.usesCoverage(model)
                                 ? CoveragePortfolio.select(PredictionExplanation.ranking(modelScores),modelScores.length-1,AiLabModel.BUDGET,seed,CoveragePortfolio.Policy.defaults())
                                 : AiLabModel.tickets(modelScores,seed+":"+(model.startsWith("logistic")?"logistic":model));
@@ -162,6 +163,11 @@ public class AiLabService {
                         for(int slot=0;slot<AiLabModel.BUDGET;slot++) {
                             var f=ForecastProtocol.prepare(history,category,"lab-"+model+"-"+slot,AiLabModel.VERSION,codeVersion,config,tickets.get(slot),capturedAt);
                             var explanation=PredictionExplanation.lab(fit,model);
+                            if ("consensus".equals(model)) {
+                                explanation.put("scoreType", "reciprocal_rank_score");
+                                explanation.remove("modelWeights");
+                                explanation.put("fusionPolicy", config.get("fusionPolicy"));
+                            }
                             if(AiLabModel.usesFeedback(model))explanation.put("feedback",feedback.audit());
                             explanation.put("selectionPolicy",HYBRID_EXTRA.equals(model)?config.get("generatorPolicy"):config.get("generatorPolicy").equals(ConcentratedPortfolio.VERSION)?ConcentratedPortfolio.VERSION:AiLabModel.usesCoverage(model)?CoveragePortfolio.VERSION:slot==0?"top_six":"seeded_weighted_sample");
                             f.put("experimentId","vietlott-challengers-2026-11");

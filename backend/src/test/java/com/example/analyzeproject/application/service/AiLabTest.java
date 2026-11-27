@@ -10,6 +10,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AiLabTest {
+    @Test void consensusUsesIndependentRanksAndIsStableAcrossHistoryOrder() {
+        var rows = new ArrayList<>(history());
+        var fit = AiLabModel.fit(rows, "MEGA", "consensus");
+        Collections.reverse(rows);
+        assertArrayEquals(fit.scores(), AiLabModel.scores(rows, "MEGA", "consensus"));
+        var rankings = new HashSet<List<Integer>>();
+        for (String model : List.of("logistic_no_feedback", "recency", "shrunk_frequency"))
+            rankings.add(PredictionExplanation.ranking(AiLabModel.scores(rows, "MEGA", model)));
+        for (int n = 1; n <= 45; n++) {
+            double expected = 0;
+            for (var ranking : rankings) expected += 1.0 / (ranking.indexOf(n) + 1);
+            assertEquals(expected / rankings.size(), fit.scores()[n], 1e-12);
+        }
+        var tickets = ConcentratedPortfolio.select(PredictionExplanation.ranking(fit.scores()),45,5,"consensus-test",ConcentratedPortfolio.Policy.hybrid());
+        assertEquals(5, new HashSet<>(tickets).size());
+        tickets.forEach(t -> { assertEquals(6,new HashSet<>(t).size()); assertTrue(t.stream().allMatch(n -> n>=1 && n<=45)); });
+    }
+
     @Test void novemberEleventhAddsFeedbackCoverageWithoutReplacingSavedModels() {
         var now=Instant.parse("2026-11-10T13:00:00Z");
         var store=mock(AiLabStore.class);var repository=mock(LotteryNumberRepository.class);

@@ -1,5 +1,11 @@
 # Hiện trạng và hướng phát triển dự án
 
+## Tổng hợp đa thuật toán trên trang Dự đoán — 27/11/2026
+
+Thêm nguồn `consensus` cho MEGA và POWER: kết hợp reciprocal rank trọng số bằng nhau từ Logistic không feedback, recency và shrunk frequency trên cùng lịch sử hợp lệ trước kỳ; ranking giống hệt nhau chỉ tính một lần. Không dùng kết quả kỳ 26/11 để chọn trọng số. Dùng policy ghép kết hợp hiện có: ba vé tập trung top 12, hai vé phủ rộng, tổng năm vé. Snapshot, cấu hình fusion, ranking, đối chứng và đối soát đi qua luồng AI Lab hiện có; không sửa bản chốt cũ. Điểm tổng hợp là điểm thứ hạng, không phải xác suất.
+
+Trang Dự đoán ghim bộ tổng hợp cho cả hai loại, bỏ component thử nghiệm và không gọi endpoint experiments. Các nhóm thử nghiệm vẫn giữ trong AI Lab. Bộ tổng hợp có lịch sử riêng, chỉ xuất hiện khi backend đã chốt đủ bộ đúng kỳ. Chưa có backtest mới chứng minh tăng tỷ lệ trúng và chưa xác minh trên deployment.
+
 ## MEGA · Mở rộng Logistic ghép kết hợp
 
 Chốt nhóm ghép kết hợp 5 vé trước, rồi chốt 5 vé phủ rộng bổ sung từ cùng mô hình Logistic. Nhóm bổ sung loại các dãy đã chốt của nhóm chính và có mã riêng để đối soát độc lập với 5 vé tần suất và 5 vé ngẫu nhiên. Mỗi ngày quay vẫn là một kỳ đánh giá. Bản chốt cũ được giữ trong lịch sử; dấu phiên bản mã mới có thể tạo nhóm đánh giá mới.

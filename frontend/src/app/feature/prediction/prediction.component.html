@@ -37,7 +37,8 @@
     <summary>Cách đọc chỉ số và thứ hạng</summary>
     <p>
       @if (featuredModel()) {
-        Logistic ghép kết hợp là thử nghiệm ưu tiên cho MEGA và được ghim đầu danh sách.
+        Bộ tổng hợp kết hợp thứ hạng Logistic, tần suất suy giảm và tần suất làm trơn để ghép năm vé.
+        Bộ này được đối soát riêng; chưa có bằng chứng tăng tỷ lệ trúng.
       }
       Thuật toán từng khớp ≥3 số dù chỉ một kỳ được xếp trước nhóm chưa trúng.
       Trong nhóm đã trúng, ưu tiên khớp ít nhất 2 kỳ, sau đó dùng điểm tỷ lệ điều chỉnh theo
@@ -76,7 +77,7 @@
             <div>
               <h2>{{ name(group.model) }}</h2>
               @if (isFeatured(group.model)) {
-                <span class="priority-badge">Thử nghiệm ưu tiên · MEGA</span>
+                <span class="priority-badge">Tổng hợp đa thuật toán</span>
               }
               <span class="muted"
                 >Kỳ {{ group.targetDate | date: 'dd/MM/yyyy' }} · {{ group.modelVersion }}</span
@@ -201,11 +202,6 @@
       </article>
     }
   </div>
-  <app-experimental-tickets
-    [category]="category()"
-    [featuredModel]="featuredModel()"
-    [predictions]="view()?.groups ?? []"
-  />
 </section>
 
 <dialog
