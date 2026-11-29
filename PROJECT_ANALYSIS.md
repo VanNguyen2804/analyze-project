@@ -1,5 +1,11 @@
 # Hiện trạng và hướng phát triển dự án
 
+## MEGA · Phủ bộ ba trong cùng một dãy — 29/11/2026
+
+Đối chiếu dữ liệu đã chốt từ API AI Lab kỳ 27/11: nhóm Logistic có phản hồi phủ 5 số kết quả trên 5 dãy, dãy tốt nhất khớp 2. Nhóm tổng hợp phủ 3 số, dãy tốt nhất cũng khớp 2. Benchmark MEGA thêm hai phương án dùng cùng ranking tổng hợp và cùng ngân sách 5 dãy. Phương án `consensus_triple_hybrid` ưu tiên bộ ba chưa xuất hiện trong ba dãy tập trung top 12, giữ dãy top 6 và hai dãy phủ rộng. Chỉ thêm vào benchmark, không đổi bộ sinh dãy đang dùng.
+
+Phát lại 22 kỳ từ 09/10 đến 27/11 với kết quả đọc từ `GET /api/numbers` (SHA-256 `f0f245fa51126db9f55a5a734547dbe5183a201fedf58281b92597d0b34cc437`), mỗi kỳ chỉ dùng lịch sử trước kỳ đó. Số bộ ba khác nhau trung bình tăng từ 96,68 lên 99,27 trên tối đa 100 bộ ba của 5 dãy. Cả hai cách đều có 1/22 kỳ đạt ít nhất 3 số trong một dãy, 0/22 kỳ đạt ít nhất 4, trung bình dãy tốt nhất khớp 1,59 và độ phủ kết quả trung bình 2,50. Đối chứng ngẫu nhiên cùng ngân sách đạt 4/22 kỳ có dãy khớp ít nhất 3 trong lần phát lại này. Chưa có bằng chứng để đổi cách ghép mặc định.
+
 ## Tổng hợp đa thuật toán trên trang Dự đoán — 27/11/2026
 
 Thêm nguồn `consensus` cho MEGA và POWER: kết hợp reciprocal rank trọng số bằng nhau từ Logistic không feedback, recency và shrunk frequency trên cùng lịch sử hợp lệ trước kỳ; ranking giống hệt nhau chỉ tính một lần. Không dùng kết quả kỳ 26/11 để chọn trọng số. Dùng policy ghép kết hợp hiện có: ba vé tập trung top 12, hai vé phủ rộng, tổng năm vé. Snapshot, cấu hình fusion, ranking, đối chứng và đối soát đi qua luồng AI Lab hiện có; không sửa bản chốt cũ. Điểm tổng hợp là điểm thứ hạng, không phải xác suất.

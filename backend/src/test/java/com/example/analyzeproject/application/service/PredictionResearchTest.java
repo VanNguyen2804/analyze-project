@@ -88,6 +88,16 @@ class PredictionResearchTest {
         var last=rows.get(rows.size()-1);last.setNumbers(List.of(35,36,37,38,39,40));TestDraws.verified(last);
         var after=(List<Map<String,Object>>)study.run(rows,"MEGA",options).get("byDraw");
         assertEquals(ForecastProtocol.hash(observations.subList(0,2)),ForecastProtocol.hash(after.subList(0,2)));
+        var originalMethods = (Map<String,Map<String,Object>>) observations.get(2).get("methods");
+        var changedMethods = (Map<String,Map<String,Object>>) after.get(2).get("methods");
+        var baseline = originalMethods.get("consensus_hybrid");
+        var challenger = originalMethods.get("consensus_triple_hybrid");
+        assertEquals(baseline.get("ranking"), challenger.get("ranking"));
+        assertEquals("ranking_only", challenger.get("scoreType"));
+        var tickets = (List<List<Integer>>) challenger.get("tickets");
+        assertEquals(options.budget(), new HashSet<>(tickets).size());
+        assertEquals(((List<?>) baseline.get("tickets")).get(0), tickets.get(0));
+        assertEquals(tickets, changedMethods.get("consensus_triple_hybrid").get("tickets"));
         assertEquals("INSUFFICIENT_DATA",study.run(List.of(),"MEGA",options).get("status"));
         var withoutPrevious=new ArrayList<>(rows);withoutPrevious.remove(withoutPrevious.size()-2);
         var report=study.run(withoutPrevious,"MEGA",options);
