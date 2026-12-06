@@ -23,9 +23,22 @@ class AiLabTest {
             for (var ranking : rankings) expected += 1.0 / (ranking.indexOf(n) + 1);
             assertEquals(expected / rankings.size(), fit.scores()[n], 1e-12);
         }
-        var tickets = ConcentratedPortfolio.select(PredictionExplanation.ranking(fit.scores()),45,5,"consensus-test",ConcentratedPortfolio.Policy.hybrid());
-        assertEquals(5, new HashSet<>(tickets).size());
-        tickets.forEach(t -> { assertEquals(6,new HashSet<>(t).size()); assertTrue(t.stream().allMatch(n -> n>=1 && n<=45)); });
+    }
+
+    @Test void consensusTicketsCoverNewRankedNumbersAtEachSlot() {
+        for (int max : List.of(45, 55)) {
+            var ranking = java.util.stream.IntStream.iterate(max, n -> n - 1).limit(max).boxed().toList();
+            var tickets = ConsensusPortfolio.select(ranking, max, 5);
+            assertEquals(5, tickets.size());
+            for (int slot = 0; slot < tickets.size(); slot++) {
+                assertEquals(ranking.subList(slot * 6, (slot + 1) * 6).stream().sorted().toList(), tickets.get(slot));
+            }
+            assertEquals(30, tickets.stream().flatMap(List::stream).distinct().count());
+            assertEquals(tickets.subList(0, 1), ConsensusPortfolio.select(ranking, max, 1));
+            var invalid = new ArrayList<>(ranking);
+            invalid.set(1, invalid.get(0));
+            assertThrows(IllegalArgumentException.class, () -> ConsensusPortfolio.select(invalid, max, 5));
+        }
     }
 
     @Test void novemberEleventhAddsFeedbackCoverageWithoutReplacingSavedModels() {
@@ -155,6 +168,11 @@ class AiLabTest {
         assertTrue(saved.subList(0,5).stream().allMatch(f->"logistic_hybrid".equals(f.get("labModel"))));
         assertTrue(saved.subList(5,10).stream().allMatch(f->"logistic_hybrid_extra".equals(f.get("labModel"))));
         assertEquals(10,saved.subList(0,10).stream().map(f->f.get("numbers")).distinct().count());
+        var consensus = saved.stream().filter(f -> "consensus".equals(f.get("labModel"))).toList();
+        assertEquals(5, consensus.size());
+        assertEquals(30, consensus.stream().flatMap(f -> ((List<?>) f.get("numbers")).stream()).distinct().count());
+        assertTrue(consensus.stream().allMatch(f -> "consensus:v2".equals(f.get("modelPolicyVersion"))
+                && ConsensusPortfolio.VERSION.equals(((Map<?, ?>) f.get("explanation")).get("selectionPolicy"))));
         for(var f:saved) {
             assertTrue(ForecastProtocol.isProspective(f)); assertEquals(12,((List<?>)f.get("history")).size());
             assertEquals(6,((List<?>)f.get("frequencyNumbers")).size()); assertEquals(6,((List<?>)f.get("randomNumbers")).size());
