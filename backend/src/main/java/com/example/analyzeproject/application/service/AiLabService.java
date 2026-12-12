@@ -95,12 +95,7 @@ public class AiLabService {
     }
 
     private static List<String> captureModels(String category) {
-        if (!"MEGA".equals(category)) return AiLabModel.MODELS;
-        var models = new ArrayList<>(AiLabModel.MODELS);
-        models.remove(HYBRID);
-        models.add(0, HYBRID_EXTRA);
-        models.add(0, HYBRID);
-        return models;
+        return AiLabModel.MODELS;
     }
 
     public Map<String,Object> run() {

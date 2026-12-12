@@ -1,5 +1,9 @@
 # Hiện trạng và hướng phát triển dự án
 
+## AI Lab: dừng chốt Logistic và Tổng hợp — 12/12/2026
+
+Theo yêu cầu người dùng, danh sách mô hình tạo vé mới của AI Lab chỉ còn Recency và tần suất làm trơn. Các nhóm Logistic và Tổng hợp đã lưu tiếp tục tồn tại để đọc và đối soát lịch sử. Trang Dự đoán chỉ hiển thị hai nhóm còn hoạt động cho kỳ tới. Bản triển khai Render chưa được cập nhật trong phiên này.
+
 ## Tổng hợp MEGA và POWER · Ưu tiên phủ 30 số — 06/12/2026
 
 Bộ Tổng hợp dùng cùng thứ hạng gộp Logistic, Recency và tần suất có co rút để lấy 30 số đứng đầu, chia lần lượt thành năm dãy sáu số không lặp giữa các dãy. Dãy đầu vẫn là sáu số đứng đầu. Phiên bản `consensus:v2` dùng chính sách `consensus-disjoint-rank-v1` cho bản chốt mới. Các snapshot đã lưu tiếp tục được đọc và đối soát theo số đã chốt. Nhóm 10 vé Logistic MEGA dùng chính sách riêng.

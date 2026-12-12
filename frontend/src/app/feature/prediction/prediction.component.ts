@@ -66,7 +66,7 @@ export class PredictionComponent {
   readonly groups = computed(() => {
     const groups = (this.view()?.groups ?? []).filter(
       (group) =>
-        (this.isFeatured(group.model) || !this.isExperiment(group.model)) &&
+        ['recency', 'shrunk_frequency'].includes(group.model) &&
         group.targetDate === this.view()?.targetDate &&
         Date.parse(`${group.targetDate}T18:00:00+07:00`) > this.now(),
     );

@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 public final class AiLabModel {
     public static final String VERSION = "ai-lab-dense-feedback-v2";
     public static final int BUDGET = 5;
-    public static final List<String> MODELS = List.of("consensus", "logistic", "logistic_no_feedback", "recency", "shrunk_frequency", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid");
+    public static final List<String> MODELS = List.of("recency", "shrunk_frequency");
     public static boolean usesFeedback(String model) { return Set.of("logistic", "logistic_feedback_coverage").contains(model); }
     public static boolean usesCoverage(String model) { return Set.of("logistic_coverage", "logistic_feedback_coverage").contains(model); }
     private AiLabModel() {}

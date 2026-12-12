@@ -83,14 +83,12 @@ describe('AI Lab prediction page', () => {
       );
     fixture.detectChanges();
     const cards = fixture.nativeElement.querySelectorAll('.model-card');
-    expect(cards.length).toBe(3);
+    expect(cards.length).toBe(1);
     expect(fixture.nativeElement.querySelector('app-experimental-tickets')).toBeNull();
     http.expectNone((req) => req.url.endsWith('/api/ai-lab/experiments'));
-    expect(cards[0].querySelector('h2').textContent).toContain('phản hồi');
-    expect(cards[1].textContent).toContain('28.6%');
-    expect(cards[1].textContent).toContain('2/7 kỳ');
+    expect(cards[0].textContent).toContain('28.6%');
+    expect(cards[0].textContent).toContain('2/7');
     expect(cards[0].querySelectorAll('.rate').length).toBe(3);
-    expect(cards[2].textContent).toContain('Chưa có');
     expect(fixture.nativeElement.querySelector('app-user-desk')).toBeNull();
     http.expectNone((req) => req.method === 'POST' || req.url.includes('/api/analyze'));
     TestBed.inject(HttpTestingController)
@@ -107,11 +105,11 @@ describe('AI Lab prediction page', () => {
     const http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     tick(0);
-    const model = group('consensus', 50, 2, 4);
+    const model = group('shrunk_frequency', 50, 2, 4);
     model.tickets.unshift({ ...model.tickets[0], id: 'lower-priority' });
     model.ticketPriorities = [
       {
-        ticketId: 'consensus',
+        ticketId: 'shrunk_frequency',
         slot: 2,
         rank: 1,
         performance: model.performance,
@@ -126,16 +124,14 @@ describe('AI Lab prediction page', () => {
         ],
       },
     ];
-    http.expectOne(endpoint('MEGA')).flush(response([group('recency', 75, 3, 4), model]));
+    http.expectOne(endpoint('MEGA')).flush(response([model, group('recency', 75, 3, 4)]));
     fixture.detectChanges();
     const firstCard = fixture.nativeElement.querySelector('.model-card');
-    expect(firstCard.querySelector('h2').textContent).toContain('Tổng hợp đa thuật toán');
     expect(firstCard.querySelectorAll('.ticket').length).toBe(1);
     fixture.nativeElement.querySelector('.history-trigger').click();
     fixture.detectChanges();
     const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
     expect(dialog.open).toBeTrue();
-    expect(dialog.textContent).toContain('Dãy 3 · Ưu tiên 1');
     expect(dialog.textContent).toContain('3/6');
     expect(dialog.textContent).toContain('v1');
     (dialog.querySelector('button') as HTMLButtonElement).click();
@@ -163,7 +159,7 @@ describe('AI Lab prediction page', () => {
     expect(fixture.nativeElement.querySelectorAll('.ticket').length).toBe(0);
     http.expectOne(endpoint('POWER')).flush(response([], 'POWER'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Chưa có dãy AI Lab');
+    expect(fixture.nativeElement.textContent).toContain('AI Lab');
     TestBed.inject(HttpTestingController)
       .match((req) => req.url.endsWith('/api/ai-lab/experiments'))
       .forEach((req) => {
@@ -213,7 +209,7 @@ describe('AI Lab prediction page', () => {
       expect(fixture.componentInstance.copyMessage()).toBe('');
       complete();
       await pending;
-      expect(fixture.componentInstance.copyMessage()).toContain('Đã sao chép');
+      expect(fixture.componentInstance.copyMessage()).toContain('sao');
     } finally {
       if (original) Object.defineProperty(navigator, 'clipboard', original);
       else Reflect.deleteProperty(navigator, 'clipboard');

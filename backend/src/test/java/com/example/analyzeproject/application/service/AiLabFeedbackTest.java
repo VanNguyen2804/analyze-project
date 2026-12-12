@@ -18,8 +18,8 @@ class AiLabFeedbackTest {
         when(repository.findAllByOrderByDrawDateDescCreatedAtDesc()).thenReturn(known());
         doAnswer(call->{saved.addAll((List<Map<String,Object>>)call.getArgument(0));return null;}).when(store).captureBatch(anyList());
         var service=new AiLabService(store,repository,true,AiLabModel.FeedbackPolicy.defaults(),Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"),ZoneOffset.UTC),false);
-        service.run();assertEquals(20,saved.size());
-        assertEquals(5,saved.stream().filter(f -> "consensus".equals(f.get("labModel"))).count());
+        service.run();assertEquals(5,saved.size());
+        assertEquals(5,saved.stream().filter(f -> "recency".equals(f.get("labModel"))).count());
         assertTrue(saved.stream().noneMatch(f->AiLabService.experimental(Objects.toString(f.get("labModel")))));
         String hash=ForecastProtocol.hash(saved);service.run();assertEquals(hash,ForecastProtocol.hash(saved));
         verify(store,times(2)).reconcile(anyList(),any());
@@ -104,17 +104,10 @@ class AiLabFeedbackTest {
         doAnswer(call->{saved.addAll((List<Map<String,Object>>)call.getArgument(0));return null;}).when(store).captureBatch(anyList());
         Clock clock=Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"),ZoneOffset.UTC);
         var service=new AiLabService(store,repository,true,AiLabModel.FeedbackPolicy.defaults(),clock);service.run();
-        int expectedBatches=AiLabModel.MODELS.size()+1;
+        int expectedBatches=AiLabModel.MODELS.size();
         int expectedSnapshots=old.size()+expectedBatches*AiLabModel.BUDGET;
         assertEquals(expectedSnapshots,saved.size());assertEquals(original,ForecastProtocol.hash(old));
-        var next=saved.stream().skip(old.size()).filter(f->"logistic".equals(f.get("labModel"))).findFirst().orElseThrow();
-        assertEquals(AiLabModel.VERSION,next.get("modelVersion"));assertTrue(ForecastProtocol.isProspective(next));
-        var explanation=(Map<String,Object>)next.get("explanation");var feedback=(Map<String,Object>)explanation.get("feedback");
-        assertEquals(1,feedback.get("draws"));assertEquals(List.of(1,2,2,0,0,0,0),feedback.get("ticketMatchHistogram"));
-        var evidence=AiLabFeedback.collect(old,known(),"MEGA",this.next,clock.instant(),60);
-        var fit=AiLabModel.fit(known(),"MEGA","logistic",evidence.rounds(),AiLabModel.FeedbackPolicy.defaults());
-        var weights=(Map<String,Double>)explanation.get("modelWeights");assertEquals(fit.weights()[0],weights.get("intercept"));
-        assertEquals(fit.weights()[1],weights.get("frequency"));
+        assertTrue(saved.stream().skip(old.size()).allMatch(f -> Set.of("recency", "shrunk_frequency").contains(f.get("labModel"))));
         service.run();assertEquals(expectedSnapshots,saved.size());verify(store,times(expectedBatches)).captureBatch(anyList());
     }
 }

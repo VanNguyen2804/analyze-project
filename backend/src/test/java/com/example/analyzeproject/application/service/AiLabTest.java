@@ -41,7 +41,7 @@ class AiLabTest {
         }
     }
 
-    @Test void novemberEleventhAddsFeedbackCoverageWithoutReplacingSavedModels() {
+    @Test void stoppedModelsAreNotCaptured() {
         var now=Instant.parse("2026-11-10T13:00:00Z");
         var store=mock(AiLabStore.class);var repository=mock(LotteryNumberRepository.class);
         List<LotteryNumber> history=new ArrayList<>();
@@ -53,7 +53,7 @@ class AiLabTest {
         }
         when(repository.findAllByOrderByDrawDateDescCreatedAtDesc()).thenReturn(history);
         Set<String> ids=new HashSet<>();
-        for(String model:AiLabModel.MODELS) if(!model.equals("logistic_feedback_coverage"))
+        for(String model:AiLabModel.MODELS) if(!model.equals("shrunk_frequency"))
             for(int slot=0;slot<5;slot++) ids.add("MEGA:2026-11-11:lab-"+model+"-"+slot);
         when(store.snapshotIds()).thenReturn(ids);
         when(store.feedbackSnapshots(anyString(),any(),anyInt(),any())).thenReturn(List.of());
@@ -64,11 +64,11 @@ class AiLabTest {
         assertEquals(5,saved.stream().map(f->f.get("numbers")).distinct().count());
         for(var f:saved) {
             assertEquals("2026-11-11",f.get("targetDate"));
-            assertEquals("logistic_feedback_coverage",f.get("labModel"));
+            assertEquals("shrunk_frequency",f.get("labModel"));
             assertTrue(ForecastProtocol.isProspective(f));
             var explanation=(Map<?,?>)f.get("explanation");
-            assertEquals(CoveragePortfolio.VERSION,explanation.get("selectionPolicy"));
-            assertEquals(0,((Map<?,?>)explanation.get("feedback")).get("draws"));
+            assertTrue(Set.of("top_six", "seeded_weighted_sample").contains(explanation.get("selectionPolicy")));
+            assertEquals("shrunk_frequency",f.get("labModel"));
         }
         lab.run();assertEquals(5,saved.size());verify(store,times(1)).captureBatch(anyList());
     }
@@ -163,23 +163,12 @@ class AiLabTest {
         when(store.feedbackSnapshots(anyString(),any(),anyInt(),any())).thenAnswer(call->new ArrayList<>(saved));
         doAnswer(call->{ List<Map<String,Object>> batch=call.getArgument(0); assertEquals(5,batch.size()); saved.addAll(batch); return null; }).when(store).captureBatch(anyList());
         var lab=new AiLabService(store,repository,true); lab.run();
-        int expectedBatches=AiLabModel.MODELS.size()+1;
+        int expectedBatches=AiLabModel.MODELS.size();
         assertEquals(expectedBatches*AiLabModel.BUDGET,saved.size());
-        assertTrue(saved.subList(0,5).stream().allMatch(f->"logistic_hybrid".equals(f.get("labModel"))));
-        assertTrue(saved.subList(5,10).stream().allMatch(f->"logistic_hybrid_extra".equals(f.get("labModel"))));
-        assertEquals(10,saved.subList(0,10).stream().map(f->f.get("numbers")).distinct().count());
-        var consensus = saved.stream().filter(f -> "consensus".equals(f.get("labModel"))).toList();
-        assertEquals(5, consensus.size());
-        assertEquals(30, consensus.stream().flatMap(f -> ((List<?>) f.get("numbers")).stream()).distinct().count());
-        assertTrue(consensus.stream().allMatch(f -> "consensus:v2".equals(f.get("modelPolicyVersion"))
-                && ConsensusPortfolio.VERSION.equals(((Map<?, ?>) f.get("explanation")).get("selectionPolicy"))));
+        assertTrue(saved.stream().allMatch(f -> Set.of("recency", "shrunk_frequency").contains(f.get("labModel"))));
         for(var f:saved) {
             assertTrue(ForecastProtocol.isProspective(f)); assertEquals(12,((List<?>)f.get("history")).size());
             assertEquals(6,((List<?>)f.get("frequencyNumbers")).size()); assertEquals(6,((List<?>)f.get("randomNumbers")).size());
-        }
-        for(int i=0;i<5;i++) {
-            assertEquals(saved.get(i).get("frequencyNumbers"),saved.get(i+5).get("frequencyNumbers"));
-            assertEquals(saved.get(i).get("randomNumbers"),saved.get(i+5).get("randomNumbers"));
         }
         lab.run(); assertEquals(expectedBatches*AiLabModel.BUDGET,saved.size()); verify(store,times(expectedBatches)).captureBatch(anyList());
     }

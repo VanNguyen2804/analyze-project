@@ -20,7 +20,9 @@ public class DrawAnalysisService {
     private final Clock clock;
     private static final Set<String> ALGORITHMS=java.util.stream.Stream.concat(
             java.util.stream.Stream.of("temporal_learning","bayesian_graph","deep_stacking","combined_ensemble"),
-            AiLabModel.MODELS.stream().map(model->"lab-"+model)).collect(java.util.stream.Collectors.toUnmodifiableSet());
+            java.util.stream.Stream.of("recency", "shrunk_frequency", "consensus", "logistic", "logistic_no_feedback",
+                    "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid",
+                    "logistic_hybrid_extra").map(model->"lab-"+model)).collect(java.util.stream.Collectors.toUnmodifiableSet());
     public DrawAnalysisService(LotteryNumberRepository draws,UserTicketRepository users,ForecastStore forecasts,AiLabStore lab,WorkspaceStore workspace) {
         this(draws,users,forecasts,lab,workspace,Clock.systemUTC());
     }

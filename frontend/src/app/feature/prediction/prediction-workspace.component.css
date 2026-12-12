@@ -66,3 +66,20 @@ h1 {
     font-size: 11px;
   }
 }
+
+:host:has(app-prediction) .workspace-heading {
+  border-bottom-color: #dfe3f2;
+}
+:host:has(app-prediction) .workspace-heading h1 {
+  color: #1c2543;
+}
+:host:has(app-prediction) .workspace-heading .eyebrow {
+  color: #344ab1;
+}
+:host:has(app-prediction) .workspace-tabs {
+  background: #e9ebf6;
+}
+:host:has(app-prediction) .workspace-tabs a.selected {
+  background: #fff;
+  color: #344ab1;
+}
