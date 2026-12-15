@@ -145,6 +145,25 @@ class AiLabTest {
             assertEquals(saved.get(i).get("frequencyNumbers"),saved.get(i+5).get("frequencyNumbers"));
             assertEquals(saved.get(i).get("randomNumbers"),saved.get(i+5).get("randomNumbers"));
         }
+        var historical=saved.stream().filter(f->HistoricalPortfolio.MODEL.equals(f.get("labModel"))).toList();
+        assertEquals(5,historical.size());
+        for(var f:historical) {
+            var evidence=(HistoricalPortfolio.TicketEvidence)f.get("selectionEvidence");
+            assertEquals(f.get("trainingThrough"),evidence.trainingThrough());assertEquals(12,evidence.trainingDraws());
+            var projection=com.example.analyzeproject.application.dto.AiLabReadView.project(f);
+            assertEquals(evidence,projection.data().get("selectionEvidence"));
+            assertEquals(HistoricalPortfolio.VERSION,((Map<?,?>)f.get("configuration")).get("generatorPolicy"));
+        }
+        var roundtrip=new com.fasterxml.jackson.databind.ObjectMapper().convertValue(
+                ForecastProtocol.map("forecasts",saved,"settlements",List.of()),new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
+        when(store.readOverview("MEGA")).thenReturn(com.example.analyzeproject.application.dto.AiLabReadView.fromLedger(roundtrip,"MEGA"));
+        var readService=new AiLabService(store,repository,false);
+        @SuppressWarnings("unchecked") var groups=(List<Map<String,Object>>)readService.predictions("MEGA").get("groups");
+        var readGroup=groups.stream().filter(g->HistoricalPortfolio.MODEL.equals(g.get("model"))).findFirst().orElseThrow();
+        var readTicket=(Map<?,?>)((List<?>)readGroup.get("tickets")).get(0);
+        var readEvidence=(Map<?,?>)readTicket.get("selectionEvidence");
+        assertEquals(6,((List<?>)readEvidence.get("numbers")).size());
+        assertEquals(historical.get(0).get("trainingThrough"),readEvidence.get("trainingThrough"));
         lab.run(); assertEquals(expectedBatches*AiLabModel.BUDGET,saved.size()); verify(store,times(expectedBatches)).captureBatch(anyList());
     }
     @Test void disabledCaptureStillReconcilesAndStaleHistoryDoesNotProduceTickets() {

@@ -36,7 +36,8 @@ class ResearchStorePostgresTest {
             when(repository.findAllByOrderByDrawDateDescCreatedAtDesc()).thenReturn(rows);
             var lab=new AiLabService(store,repository,true,AiLabModel.FeedbackPolicy.defaults(),Clock.fixed(Instant.parse("2026-10-26T10:00:00Z"),ZoneOffset.UTC));
             tx.executeWithoutResult(status->lab.run());
-            var first=store.snapshots();assertEquals(AiLabModel.MODELS.size()*AiLabModel.BUDGET,first.size());
+            int modelCount=AiLabModel.MODELS.size()+1; // MEGA also saves its separate hybrid-extra control.
+            var first=store.snapshots();assertEquals(modelCount*AiLabModel.BUDGET,first.size());
             first.forEach(f->assertTrue(ForecastProtocol.isProspective(f)));
             String hash=ForecastProtocol.hash(first);tx.executeWithoutResult(status->lab.run());
             assertEquals(hash,ForecastProtocol.hash(new JdbcAiLabStore(jdbc).snapshots()));
@@ -51,14 +52,23 @@ class ResearchStorePostgresTest {
             var actual=TestDraws.verified(new LotteryNumber(LocalDate.of(2026,10,28),"MEGA",List.of(1,2,3,7,8,9),null,null));
             tx.executeWithoutResult(status->store.reconcile(List.of(actual),Instant.parse("2026-10-28T13:00:00Z")));
             @SuppressWarnings("unchecked") var events=(List<Map<String,Object>>)store.ledger().get("settlements");
-            assertEquals(AiLabModel.MODELS.size()*AiLabModel.BUDGET,events.stream().filter(e->"SETTLED".equals(e.get("status"))).count());
+            assertEquals(modelCount*AiLabModel.BUDGET,events.stream().filter(e->"SETTLED".equals(e.get("status"))).count());
             var compact=store.readOverview("MEGA");assertEquals(first.size(),compact.forecasts().size());
             assertEquals(first.size(),compact.settlements().size());assertTrue(store.readOverview("POWER").forecasts().isEmpty());
             compact.forecasts().forEach(f->{assertTrue(f.prospective());assertFalse(f.data().containsKey("history"));});
-            assertEquals(AiLabModel.MODELS.size(),compact.forecasts().stream().filter(f->Objects.equals(0,f.data().get("slot")))
+            assertEquals(modelCount,compact.forecasts().stream().filter(f->Objects.equals(0,f.data().get("slot")))
                     .filter(f->((Map<?,?>)f.data().get("explanation")).get("ranking") instanceof List<?>).count());
             var readService=new AiLabService(store,repository,false,AiLabModel.FeedbackPolicy.defaults(),Clock.fixed(Instant.parse("2026-10-28T13:00:00Z"),ZoneOffset.UTC));
             assertEquals(ForecastProtocol.hash(AiLabService.evaluate(first,events)),ForecastProtocol.hash(readService.overview("MEGA",0).get("groups")));
+            // The prediction page must read the same diagnostics after persistence and a fresh store/service instance.
+            var reloadedStore=new JdbcAiLabStore(jdbc);
+            var reloadedService=new AiLabService(reloadedStore,repository,false,AiLabModel.FeedbackPolicy.defaults(),Clock.fixed(Instant.parse("2026-10-28T13:00:00Z"),ZoneOffset.UTC));
+            var assembly=AssemblyExperimentReport.project(first,events,"MEGA",Instant.parse("2026-10-28T13:00:00Z"));
+            assertEquals(ForecastProtocol.hash(assembly),ForecastProtocol.hash(reloadedService.predictions("MEGA").get("assemblyExperiment")));
+            assertEquals(10,((List<?>)assembly.get("comparisons")).size());
+            var persistedEvidence=compact.forecasts().stream().filter(f->HistoricalPortfolio.MODEL.equals(f.data().get("labModel"))).toList();
+            assertEquals(5,persistedEvidence.size());
+            persistedEvidence.forEach(f->assertEquals(6,((List<?>)((Map<?,?>)f.data().get("selectionEvidence")).get("numbers")).size()));
             tx.executeWithoutResult(status->store.reconcile(List.of(actual),Instant.parse("2026-10-28T13:00:00Z")));
             assertEquals(events.size(),((List<?>)store.ledger().get("settlements")).size());
             var corrected=TestDraws.verified(new LotteryNumber(actual.getDrawDate(),"MEGA",List.of(2,3,4,8,9,10),null,null));

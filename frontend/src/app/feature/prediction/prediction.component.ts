@@ -1,4 +1,3 @@
-import { ExperimentalTicketsComponent } from './experimental-tickets/experimental-tickets.component';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,6 +11,7 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, exhaustMap, filter, merge, switchMap, tap, timer } from 'rxjs';
 import { CategoryService } from '../../core/services/category.service';
+import { AssemblyExperimentComponent } from './assembly-experiment/assembly-experiment.component';
 import { ForecastApiService } from '../../core/services/forecast-api.service';
 import {
   LabPredictionPerformance,
@@ -23,7 +23,7 @@ import {
 @Component({
   selector: 'app-prediction',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, ExperimentalTicketsComponent],
+  imports: [DatePipe, DecimalPipe, RouterLink, AssemblyExperimentComponent],
   templateUrl: './prediction.component.html',
   styleUrl: './prediction.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +34,7 @@ export class PredictionComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly reload = new Subject<void>();
   private readonly response = signal<LabPredictions | null>(null);
-  private readonly now = signal(Date.now());
+  readonly now = signal(Date.now());
   readonly category = this.categories.category;
   readonly loading = signal(false);
   readonly error = signal('');
@@ -67,13 +67,17 @@ export class PredictionComponent {
   readonly groups = computed(() => {
     const groups = (this.view()?.groups ?? []).filter(
       (group) =>
-        (this.isFeatured(group.model) || !this.isExperiment(group.model)) &&
+        group.model !== 'logistic_hybrid_extra' &&
         group.targetDate === this.view()?.targetDate &&
         Date.parse(`${group.targetDate}T18:00:00+07:00`) > this.now(),
     );
-    return groups.sort((a, b) => Number(this.isFeatured(b.model)) - Number(this.isFeatured(a.model)));
+    return groups.sort(
+      (a, b) => Number(this.isFeatured(b.model)) - Number(this.isFeatured(a.model)),
+    );
   });
-  readonly featuredModel = computed(() => this.groups().find((group) => this.isFeatured(group.model))?.model);
+  readonly featuredModel = computed(
+    () => this.groups().find((group) => this.isFeatured(group.model))?.model,
+  );
   readonly ticketCount = computed(() =>
     this.groups().reduce((sum, group) => sum + group.tickets.length, 0),
   );
@@ -128,7 +132,7 @@ export class PredictionComponent {
     return ['logistic_concentrated', 'logistic_hybrid', 'logistic_hybrid_extra'].includes(model);
   }
   isFeatured(model: string) {
-    return this.category() === 'MEGA' && model === 'logistic_hybrid';
+    return model === 'logistic_hybrid';
   }
   name(model: string) {
     return (
@@ -139,6 +143,8 @@ export class PredictionComponent {
           logistic_feedback_coverage: 'Logistic học phản hồi + độ phủ',
           logistic_coverage: 'Logistic + ghép vé độ phủ',
           logistic_hybrid: 'Logistic ghép kết hợp',
+          logistic_concentrated: 'Logistic ghép tập trung',
+          logistic_history_assembly: 'Ghép theo bằng chứng lịch sử',
           shrunk_frequency: 'Tần suất làm trơn',
           recency: 'Tần suất suy giảm theo thời gian',
         } as Record<string, string>

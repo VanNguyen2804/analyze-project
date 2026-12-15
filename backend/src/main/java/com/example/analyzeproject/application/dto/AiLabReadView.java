@@ -12,7 +12,7 @@ public record AiLabReadView(List<Snapshot> forecasts, List<Map<String,Object>> s
         Map<String,Object> small=new LinkedHashMap<>();
         for(String key:List.of("id","category","algorithm","labModel","slot","targetDate","createdAt","numbers",
                 "frequencyNumbers","randomNumbers","modelVersion","codeVersion","configuration","configurationHash",
-                "historyHash","trainingThrough","experimentId","modelPolicyVersion","evaluationVersion"))
+                "historyHash","trainingThrough","experimentId","modelPolicyVersion","evaluationVersion","selectionEvidence"))
             if(original.containsKey(key))small.put(key,original.get(key));
         if(original.get("explanation") instanceof Map<?,?> explanation) {
             Map<String,Object> projected=new LinkedHashMap<>();

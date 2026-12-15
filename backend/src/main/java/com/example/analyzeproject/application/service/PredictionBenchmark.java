@@ -27,9 +27,9 @@ public final class PredictionBenchmark {
         var manifest = map("protocol", VERSION, "evidenceType", "DEVELOPMENT_REPLAY", "category", category,
                 "eligibleDraws", rows.size(), "budget", options.budget(), "options", options,
                 "historyHash", ForecastProtocol.hash(rows.stream().map(DrawQuality::fingerprint).toList()),
-                "modelPolicyVersion", "logistic-ablation-v1", "generatorVersions", List.of(TicketPortfolio.VERSION, CoveragePortfolio.VERSION,ConcentratedPortfolio.VERSION),
+                "modelPolicyVersion", "logistic-ablation-v1", "generatorVersions", List.of(TicketPortfolio.VERSION, CoveragePortfolio.VERSION,ConcentratedPortfolio.VERSION,HistoricalPortfolio.VERSION),
                 "codeVersion",WorkspaceProtocol.fingerprint(PredictionBenchmark.class,AiLabModel.class,AiLabModel.TrainingPolicy.class,
-                        CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,PortfolioDiagnostics.class,AnalyzeService.class,PredictionSupport.class,
+                        CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,HistoricalPortfolio.class,HistoricalPortfolio.Policy.class,PortfolioDiagnostics.class,AnalyzeService.class,PredictionSupport.class,
                         TemporalRelationshipModel.class,PairRelationshipModel.class,DrawTransitionModel.class),
                 "featureSchema",List.of("intercept","frequency","recent10","decay10","gap30"),
                 "seedProtocol", VERSION + ":category:targetDate", "primaryMetric", "draw_hit4_percent",
@@ -120,6 +120,10 @@ public final class PredictionBenchmark {
                 methods.put(model.getKey(), outcome(tickets, target, model.getValue()));
             }
             List<Integer> ranking = ranking(fit.scores());
+            var historicalAssembly=HistoricalPortfolio.select(history,category,fit,options.budget(),HistoricalPortfolio.Policy.defaults());
+            var historicalOutcome=outcome(historicalAssembly.tickets(),target,fit.scores());
+            historicalOutcome.put("selectionEvidence",historicalAssembly.evidence());
+            methods.put(HistoricalPortfolio.MODEL,historicalOutcome);
             methods.put("logistic_rank_portfolio", outcome(TicketPortfolio.select(ranking, max, options.budget()), target, fit.scores()));
             methods.put("logistic_coverage", outcome(CoveragePortfolio.select(ranking, max, options.budget(), VERSION + category + target.getDrawDate(), CoveragePortfolio.Policy.defaults()), target, fit.scores()));
             for (String assembly : List.of("logistic_concentrated", "logistic_hybrid")) {
@@ -216,10 +220,12 @@ public final class PredictionBenchmark {
         if (observations.isEmpty()) return List.of();
         var methods = (Map<String,Object>) observations.get(0).get("methods"); var result = new ArrayList<Map<String,Object>>();
         for (String method : methods.keySet()) {
+            List<Map<String,Object>> assemblyRows = new ArrayList<>();
             int[] histogram = new int[7], draws = new int[7]; double sum = 0, brier = 0, logLoss = 0; int probabilityDraws = 0;
             var deltas = new ArrayList<Double>();
             for (var row : observations) {
                 var all = (Map<String,Map<String,Object>>)row.get("methods"); var outcome = all.get(method);
+                assemblyRows.add((Map<String,Object>)outcome.get("diagnostics"));
                 for (int matched : (List<Integer>)outcome.get("matches")) { histogram[matched]++; sum += matched; }
                 int best = (Integer)outcome.get("bestMatched"); for (int k = 1; k <= best; k++) draws[k]++;
                 if (outcome.get("brier") instanceof Number n) { brier += n.doubleValue(); logLoss += ((Number)outcome.get("logLoss")).doubleValue(); probabilityDraws++; }
@@ -229,7 +235,7 @@ public final class PredictionBenchmark {
             double variance = deltas.stream().mapToDouble(n -> Math.pow(n - mean, 2)).sum() / Math.max(1, deltas.size() - 1);
             double margin = 1.96 * Math.sqrt(variance / deltas.size());
             result.add(map("model", method, "evaluatedDraws", observations.size(), "evaluatedTickets", observations.size() * budget,
-                    "budget", budget, "averageMatched", sum / (observations.size() * budget), "matchHistogram", histogram,
+                    "budget", budget, "assembly", AssemblyExperimentReport.summarize(assemblyRows,budget), "averageMatched", sum / (observations.size() * budget), "matchHistogram", histogram,
                     "drawHit3Percent", 100.0 * draws[3] / observations.size(), "drawHit4Percent", 100.0 * draws[4] / observations.size(),
                     "drawHit5Percent", 100.0 * draws[5] / observations.size(), "drawHit4Count", draws[4],
                     "drawHit4Interval95", wilson(draws[4], observations.size()), "brier", probabilityDraws == 0 ? null : brier / probabilityDraws,

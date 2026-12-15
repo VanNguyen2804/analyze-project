@@ -51,6 +51,75 @@ function response(
   return { category, targetDate: target, asOf: '2099-11-11T10:00:00Z', groups };
 }
 describe('AI Lab prediction page', () => {
+  it('captures experiments only on click and reads the saved batches back through predictions', fakeAsync(() => {
+    const fixture = TestBed.createComponent(PredictionComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    tick(0);
+    http.expectOne(endpoint('MEGA')).flush(response([]));
+    fixture.detectChanges();
+    http.expectNone((req) => req.method === 'POST');
+    fixture.nativeElement.querySelector('app-assembly-experiment header button').click();
+    const capture = http.expectOne((req) => req.url.endsWith('/api/ai-lab/run'));
+    expect(capture.request.method).toBe('POST');
+    expect(capture.request.params.get('async')).toBe('true');
+    capture.flush({
+      status: 'COMPLETED',
+      outcomes: [{ category: 'MEGA', model: 'logistic_hybrid', status: 'SAVED' }],
+    });
+    const saved = group('logistic_hybrid', null, 0, 0);
+    saved.tickets = Array.from({ length: 5 }, (_, slot) => ({
+      ...saved.tickets[0],
+      id: `saved-${slot}`,
+      numbers: [slot + 1, 10, 11, 12, 13, 14],
+    }));
+    http.expectOne(endpoint('MEGA')).flush(response([saved]));
+    fixture.detectChanges();
+    const experiments = fixture.nativeElement.querySelector('app-assembly-experiment');
+    expect(experiments.querySelectorAll('.saved-ticket').length).toBe(5);
+    expect(experiments.textContent).toContain('5 vé đọc lại từ sổ đã lưu');
+    fixture.componentInstance.now.set(Date.parse('2100-01-01T00:00:00Z'));
+    fixture.detectChanges();
+    expect(experiments.querySelectorAll('.saved-ticket').length).toBe(0);
+    fixture.destroy();
+    http.verify();
+  }));
+  it('includes focused and hybrid POWER tickets in the main list without an experiment section or request', fakeAsync(() => {
+    const fixture = TestBed.createComponent(PredictionComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.componentInstance.selectCategory('POWER');
+    fixture.detectChanges();
+    tick(0);
+    const hybrid = group('logistic_hybrid', 50, 2, 4);
+    hybrid.performance.levels.push(
+      { threshold: 4, drawHits: 1, drawPercent: 25 },
+      { threshold: 5, drawHits: 0, drawPercent: 0 },
+    );
+    http
+      .expectOne(endpoint('POWER'))
+      .flush(
+        response(
+          [
+            group('recency', 75, 3, 4),
+            group('logistic_concentrated', null, 0, 0),
+            hybrid,
+            group('logistic_hybrid_extra', null, 0, 0),
+          ],
+          'POWER',
+        ),
+      );
+    fixture.detectChanges();
+    const cards = fixture.nativeElement.querySelectorAll('.model-card');
+    expect(cards.length).toBe(3);
+    expect(cards[0].textContent).toContain('Logistic ghép kết hợp');
+    expect(cards[0].textContent).toContain('Khớp ≥5 số');
+    expect(cards[0].textContent).toContain('1/4 kỳ');
+    expect(fixture.nativeElement.textContent).toContain('Logistic ghép tập trung');
+    expect(fixture.nativeElement.querySelector('app-experimental-tickets')).toBeNull();
+    http.expectNone((req) => req.url.includes('/experiments') || req.method === 'POST');
+    fixture.destroy();
+    http.verify();
+  }));
   beforeEach(() =>
     TestBed.configureTestingModule({
       providers: [

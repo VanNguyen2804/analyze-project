@@ -120,6 +120,8 @@ export class AiLabComponent implements OnInit {
       });
   }
   name(model: string) {
+    if (model === 'logistic_history_assembly')
+      return 'Thử nghiệm ghép theo bằng chứng lịch sử (không ngẫu nhiên)';
     if (model === 'logistic_concentrated') return 'Thử nghiệm ghép tập trung · top 12';
     if (model === 'logistic_hybrid') return 'Thử nghiệm kết hợp · tập trung và phủ rộng';
     if (model === 'logistic_hybrid_extra') return 'Ghép kết hợp · Phủ rộng bổ sung';

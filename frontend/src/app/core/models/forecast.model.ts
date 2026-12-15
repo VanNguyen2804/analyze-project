@@ -71,6 +71,7 @@ export interface LabHistoricalHits {
   latestHitDate: string;
 }
 export interface LabTicket extends ForecastTicket {
+  selectionEvidence?: HistoricalSelectionEvidence | null;
   experimentPolicy?: { topK: number; focusedTickets: number; overlapPenalty: number } | null;
   cohort?: string;
   modelVersion?: string;
@@ -83,6 +84,36 @@ export interface LabTicket extends ForecastTicket {
   };
   model: string;
   feedback?: { draws: number; tickets: number; ticketMatchHistogram: number[] } | null;
+}
+export interface HistoricalNumberEvidence {
+  number: number;
+  rank: number;
+  historicalCount: number;
+  trainingDraws: number;
+  recentCount: number;
+  recentDraws: number;
+  gapDraws: number;
+  decayedFrequency: number;
+  modelScore: number;
+  contributions: Record<string, number>;
+}
+export interface HistoricalSelectionEvidence {
+  version: string;
+  trainingFrom: string;
+  trainingThrough: string;
+  trainingDraws: number;
+  candidateNumbers: number;
+  selectionScore: number;
+  numberScore: number;
+  pairScore: number;
+  overlapCost: number;
+  numbers: HistoricalNumberEvidence[];
+  strongestPairs: {
+    numbers: number[];
+    historicalCount: number;
+    trainingDraws: number;
+    smoothedLift: number;
+  }[];
 }
 export interface LabProgressLevel {
   threshold: number;
@@ -106,7 +137,13 @@ export interface LabTicketPriority {
   slot: number;
   rank: number;
   performance: LabPredictionPerformance;
-  timeline: { targetDate: string; numbers: number[]; actualNumbers: number[]; matched: number; modelVersion: string }[];
+  timeline: {
+    targetDate: string;
+    numbers: number[];
+    actualNumbers: number[];
+    matched: number;
+    modelVersion: string;
+  }[];
 }
 export interface LabPredictionGroup {
   ticketPriorities?: LabTicketPriority[];
@@ -123,6 +160,75 @@ export interface LabPredictions {
   targetDate: string;
   asOf: string;
   groups: LabPredictionGroup[];
+  assemblyExperiment?: AssemblyExperiment;
+}
+export interface AssemblyLevel {
+  threshold: number;
+  opportunityDraws: number;
+  hitDraws: number;
+  missedDraws: number;
+  drawPercent: number | null;
+  conversionPercent: number | null;
+  drawInterval95: number[];
+  conversionInterval95: number[];
+}
+export interface AssemblySummary {
+  evaluatedDraws: number;
+  evaluatedTickets: number;
+  levels: AssemblyLevel[];
+  averageUniqueNumbers: number | null;
+  minimumUniqueNumbers: number;
+  maximumUniqueNumbers: number;
+  averageUnionHits: number | null;
+  averageBestTicketHits: number | null;
+  averageAssemblyGap: number | null;
+  unionHistogram: number[];
+  bestTicketHistogram: number[];
+}
+export interface AssemblyDraw {
+  selectionEvidence?: (HistoricalSelectionEvidence | null)[];
+  targetDate: string;
+  actualNumbers: number[];
+  tickets: number[][];
+  ticketMatches: number[];
+  unionHits: number;
+  bestTicketHits: number;
+  assemblyGap: number;
+  uniqueNumberCount: number;
+  topKHits: Record<string, number>;
+}
+export interface AssemblyCohort {
+  cohort: string;
+  cohortTag?: string;
+  model: string;
+  modelVersion: string;
+  summary: AssemblySummary;
+  timeline: AssemblyDraw[];
+}
+export interface AssemblyComparison {
+  key: string;
+  leftModel: string;
+  rightModel: string;
+  leftCohort: string;
+  rightCohort: string;
+  leftTag?: string;
+  rightTag?: string;
+  pairedDraws: number;
+  left: AssemblySummary;
+  right: AssemblySummary;
+  targetDates: string[];
+  leftBetterDraws: number;
+  rightBetterDraws: number;
+}
+export interface AssemblyExperiment {
+  version: string;
+  category: LotteryCategory;
+  budget: number;
+  evidenceType: string;
+  automaticPromotion: boolean;
+  excludedBatches: Record<string, number>;
+  cohorts: AssemblyCohort[];
+  comparisons: AssemblyComparison[];
 }
 export interface LabProgress {
   evaluationVersion: string;
