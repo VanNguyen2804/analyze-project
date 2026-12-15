@@ -138,6 +138,7 @@ export class PredictionComponent {
     return (
       (
         {
+          consensus: 'Tổng hợp đa thuật toán',
           logistic: 'Logistic Regression',
           logistic_no_feedback: 'Logistic không feedback',
           logistic_feedback_coverage: 'Logistic học phản hồi + độ phủ',

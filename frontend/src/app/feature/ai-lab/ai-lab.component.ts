@@ -123,6 +123,7 @@ export class AiLabComponent implements OnInit {
     if (model === 'logistic_history_assembly')
       return 'Thử nghiệm ghép theo bằng chứng lịch sử (không ngẫu nhiên)';
     if (model === 'logistic_concentrated') return 'Thử nghiệm ghép tập trung · top 12';
+    if (model === 'consensus') return 'Tổng hợp đa thuật toán';
     if (model === 'logistic_hybrid') return 'Thử nghiệm kết hợp · tập trung và phủ rộng';
     if (model === 'logistic_hybrid_extra') return 'Ghép kết hợp · Phủ rộng bổ sung';
     if (model === 'logistic_feedback_coverage') return 'Logistic + feedback + độ phủ';

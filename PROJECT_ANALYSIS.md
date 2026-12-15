@@ -1,5 +1,56 @@
 # Hiện trạng và hướng phát triển dự án
 
+## Giữ thay đổi mới nhất khi hợp nhất — 16/12/2026
+
+Theo yêu cầu giữ thay đổi mới nhất, AI Lab tiếp tục chốt đầy đủ danh sách mô hình hiện tại, gồm `logistic_history_assembly` và nhóm MEGA bổ sung. Trang dự đoán giữ bộ thử nghiệm, thống kê ghép vé và bằng chứng chọn từng số đã lưu trước kỳ quay. Quyết định dừng chốt Logistic và chỉ hiện hai nhóm ngày 12/12 dưới đây là lịch sử, không còn là cấu hình áp dụng của bản hợp nhất này. Các khả năng Consensus/benchmark tương thích từ nhánh nhập vào được giữ lại; chưa triển khai bản hợp nhất lên Render.
+
+## AI Lab: dừng chốt Logistic và Tổng hợp — 12/12/2026
+
+Theo yêu cầu người dùng, danh sách mô hình tạo vé mới của AI Lab chỉ còn Recency và tần suất làm trơn. Các nhóm Logistic và Tổng hợp đã lưu tiếp tục tồn tại để đọc và đối soát lịch sử. Trang Dự đoán chỉ hiển thị hai nhóm còn hoạt động cho kỳ tới. Bản triển khai Render chưa được cập nhật trong phiên này.
+
+## Tổng hợp MEGA và POWER · Ưu tiên phủ 30 số — 06/12/2026
+
+Bộ Tổng hợp dùng cùng thứ hạng gộp Logistic, Recency và tần suất có co rút để lấy 30 số đứng đầu, chia lần lượt thành năm dãy sáu số không lặp giữa các dãy. Dãy đầu vẫn là sáu số đứng đầu. Phiên bản `consensus:v2` dùng chính sách `consensus-disjoint-rank-v1` cho bản chốt mới. Các snapshot đã lưu tiếp tục được đọc và đối soát theo số đã chốt. Nhóm 10 vé Logistic MEGA dùng chính sách riêng.
+
+Kiểm tra phát lại trên 30 kỳ mỗi loại từ feed cộng đồng, với lịch sử trước từng kỳ, cùng thứ hạng và cùng năm vé. Cách cũ phủ trung bình 19,07 số khác nhau với MEGA và 19,37 với POWER. Cách mới phủ 30 số khác nhau ở mọi kỳ.
+
+| Loại và cửa sổ phát lại | Kỳ cả bộ khớp 0 số, cũ → mới | Số kết quả được phủ trung bình, cũ → mới | Kỳ có vé khớp ít nhất 3 số, cũ → mới |
+| --- | ---: | ---: | ---: |
+| MEGA, 27/09–04/12 | 1/30 → 0/30 | 2,50 → 3,83 | 3/30 → 2/30 |
+| POWER, 29/09–05/12 | 2/30 → 0/30 | 1,93 → 3,20 | 1/30 → 0/30 |
+
+Cả hai cách có 0/30 kỳ đạt ít nhất bốn số trên một vé ở mỗi loại. Mục tiêu thay đổi là giảm kỳ cả bộ khớp 0 số, với đánh đổi về số kỳ có một vé đạt ngưỡng ba số trong lần phát lại này. Benchmark giữ phương pháp cũ để so sánh và xuất thêm số kỳ cả bộ khớp 0. Chưa kiểm chứng phiên bản mới trên Render.
+
+## AI Lab MEGA · Hiệu quả của 5 vé bổ sung — 06/12/2026
+
+Đối chiếu đủ 12 trang API với lịch MEGA cho thấy có cả 17/17 kỳ đã đối soát từ 28/10 đến 04/12, không có ngày quay bị bỏ trống trong khoảng đã kiểm tra. Commit `b05fc29` ngày 27/10 tạo AI Lab cùng kho snapshot riêng; kỳ MEGA sớm nhất có trong lịch sử là 28/10, với vé đầu tiên được lưu lúc 00:20 ngày 27/10 giờ Việt Nam. Kỳ 06/12 đã có snapshot và chờ kết quả tại thời điểm lấy mẫu. Giả thuyết backend Render ngủ gây thiếu kỳ MEGA chưa được dữ liệu này xác nhận.
+
+Trong toàn bộ lịch sử MEGA đọc được từ API, có 17 ngày đã đối soát từ 28/10 đến 04/12. Chỉ tính các ngày mỗi nhóm có đủ năm vé đã đối soát: Logistic có 0/17 kỳ có vé khớp ít nhất ba số, đối chứng ngẫu nhiên lưu cùng kỳ có 3/17; Recency có 2/17, đối chứng 3/17; `shrunk_frequency` có 3/12, đối chứng 2/12; `consensus` có 0/4, đối chứng 0/4. Không nhóm nào trong các snapshot đủ điều kiện đạt ít nhất bốn số. Đây là thống kê mô tả gộp các phiên bản theo tên nhóm, với các mốc thời gian khác nhau; không dùng để xếp hạng giữa các nhóm hay suy rộng thành thành tích của một phiên bản cố định.
+
+Đọc 590 snapshot qua 12 trang của `GET /api/ai-lab?category=MEGA&page=…` trên Render. Có sáu kỳ từ 22/11 đến 04/12 đủ năm vé `logistic_hybrid` và năm vé `logistic_hybrid_extra` khác nhau, chốt trước 18:00 và đã đối soát. Tính lại số khớp của 60 vé và đối chiếu fingerprint với feed cộng đồng, tất cả khớp dữ liệu API. Kỳ 06/12 có đủ 10 vé và đang chờ kết quả tại thời điểm đọc. Chính sách bổ sung này áp dụng cho nhóm Logistic MEGA.
+
+Với năm vé chính, 0/6 kỳ có vé khớp ít nhất ba số. Khi tính đủ 10 vé, 2/6 kỳ đạt ngưỡng, đều nhờ vé bổ sung: ngày 22/11 khớp 01, 14, 23 và ngày 04/12 khớp 13, 30, 32. Không có vé khớp bốn số trở lên. Độ phủ số kết quả trung bình tăng từ 2,17 lên 4,50 số mỗi kỳ.
+
+Phát lại chính sách Logistic hiện tại trên 30 kỳ MEGA (27/09–04/12), dùng dữ liệu trước mỗi kỳ. Năm vé chính đạt ít nhất ba số ở 4/30 kỳ, tăng lên 5/30 khi tính đủ 10 vé. Mỗi cách đạt ít nhất bốn số ở 1/30 kỳ. Đối chứng ngẫu nhiên 10 vé khác nhau, 1.000 lượt/kỳ, đạt ngưỡng ba số ở 21,65% lượt, so với 16,67% kỳ của bộ 10 vé Logistic. Chưa có bằng chứng bộ Logistic vượt ngẫu nhiên cùng ngân sách. Đối chứng của từng nhóm trên AI Lab có ngân sách năm vé, nên phép so với 10 vé dùng mô phỏng riêng.
+
+## Đối chiếu kết quả gần đây — 06/12/2026
+
+Frontend Render trỏ đến backend `analyze-project.onrender.com`. Sau các request ban đầu hết thời gian chờ, health và trạng thái đồng bộ trả HTTP 200. Lượt đồng bộ lúc 17:17 giờ Việt Nam ghi nhận MEGA 04/12 đã có và chèn một kết quả POWER 05/12 từ nguồn dự phòng sau khi nguồn chính trả 403. POWER báo `CONFLICT` và liệt kê bốn revision cũ của 17/11 cùng một dòng 28/09 không có trong nguồn đã bị cách ly. Các lần đọc tiếp theo gặp timeout, HTTP 503 và trang kiểm tra Cloudflare HTTP 429 ở endpoint Dự đoán. Chưa đọc lại được dữ liệu kỳ quay và snapshot đã chốt từ các endpoint phục vụ giao diện.
+
+Phát lại bộ `consensus` trong mã hiện tại trên 30 kỳ mỗi loại từ feed cộng đồng `vietvudanh/vietlott-data`, dùng lịch sử trước từng kỳ và chính sách ghép mặc định năm vé. Loại một dòng POWER cũ thiếu số phụ. Đối chứng lấy năm vé ngẫu nhiên khác nhau, 1.000 lần mỗi kỳ. MEGA (27/09–04/12) có 3/30 kỳ đạt ít nhất ba số trên một vé, so với 11,43% kỳ trong mô phỏng đối chứng. POWER (29/09–05/12) có 1/30 kỳ, so với 6,44%. Cả hai có 0/30 kỳ đạt ít nhất bốn số trên một vé. Đây là kết quả phát lại từ feed, chưa chứng minh lợi thế so với ngẫu nhiên và chưa xác nhận số khớp trên các vé đã lưu ở Render.
+
+## MEGA · Phủ bộ ba trong cùng một dãy — 29/11/2026
+
+Đối chiếu dữ liệu đã chốt từ API AI Lab kỳ 27/11: nhóm Logistic có phản hồi phủ 5 số kết quả trên 5 dãy, dãy tốt nhất khớp 2. Nhóm tổng hợp phủ 3 số, dãy tốt nhất cũng khớp 2. Benchmark MEGA thêm hai phương án dùng cùng ranking tổng hợp và cùng ngân sách 5 dãy. Phương án `consensus_triple_hybrid` ưu tiên bộ ba chưa xuất hiện trong ba dãy tập trung top 12, giữ dãy top 6 và hai dãy phủ rộng. Chỉ thêm vào benchmark, không đổi bộ sinh dãy đang dùng.
+
+Phát lại 22 kỳ từ 09/10 đến 27/11 với kết quả đọc từ `GET /api/numbers` (SHA-256 `f0f245fa51126db9f55a5a734547dbe5183a201fedf58281b92597d0b34cc437`), mỗi kỳ chỉ dùng lịch sử trước kỳ đó. Số bộ ba khác nhau trung bình tăng từ 96,68 lên 99,27 trên tối đa 100 bộ ba của 5 dãy. Cả hai cách đều có 1/22 kỳ đạt ít nhất 3 số trong một dãy, 0/22 kỳ đạt ít nhất 4, trung bình dãy tốt nhất khớp 1,59 và độ phủ kết quả trung bình 2,50. Đối chứng ngẫu nhiên cùng ngân sách đạt 4/22 kỳ có dãy khớp ít nhất 3 trong lần phát lại này. Chưa có bằng chứng để đổi cách ghép mặc định.
+
+## Tổng hợp đa thuật toán trên trang Dự đoán — 27/11/2026
+
+Thêm nguồn `consensus` cho MEGA và POWER: kết hợp reciprocal rank trọng số bằng nhau từ Logistic không feedback, recency và shrunk frequency trên cùng lịch sử hợp lệ trước kỳ; ranking giống hệt nhau chỉ tính một lần. Không dùng kết quả kỳ 26/11 để chọn trọng số. Dùng policy ghép kết hợp hiện có: ba vé tập trung top 12, hai vé phủ rộng, tổng năm vé. Snapshot, cấu hình fusion, ranking, đối chứng và đối soát đi qua luồng AI Lab hiện có; không sửa bản chốt cũ. Điểm tổng hợp là điểm thứ hạng, không phải xác suất.
+
+Trang Dự đoán ghim bộ tổng hợp cho cả hai loại, bỏ component thử nghiệm và không gọi endpoint experiments. Các nhóm thử nghiệm vẫn giữ trong AI Lab. Bộ tổng hợp có lịch sử riêng, chỉ xuất hiện khi backend đã chốt đủ bộ đúng kỳ. Chưa có backtest mới chứng minh tăng tỷ lệ trúng và chưa xác minh trên deployment.
+
 ## MEGA · Mở rộng Logistic ghép kết hợp
 
 Chốt nhóm ghép kết hợp 5 vé trước, rồi chốt 5 vé phủ rộng bổ sung từ cùng mô hình Logistic. Nhóm bổ sung loại các dãy đã chốt của nhóm chính và có mã riêng để đối soát độc lập với 5 vé tần suất và 5 vé ngẫu nhiên. Mỗi ngày quay vẫn là một kỳ đánh giá. Bản chốt cũ được giữ trong lịch sử; dấu phiên bản mã mới có thể tạo nhóm đánh giá mới.

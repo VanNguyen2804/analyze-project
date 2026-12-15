@@ -10,6 +10,38 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AiLabTest {
+    @Test void consensusUsesIndependentRanksAndIsStableAcrossHistoryOrder() {
+        var rows = new ArrayList<>(history());
+        var fit = AiLabModel.fit(rows, "MEGA", "consensus");
+        Collections.reverse(rows);
+        assertArrayEquals(fit.scores(), AiLabModel.scores(rows, "MEGA", "consensus"));
+        var rankings = new HashSet<List<Integer>>();
+        for (String model : List.of("logistic_no_feedback", "recency", "shrunk_frequency"))
+            rankings.add(PredictionExplanation.ranking(AiLabModel.scores(rows, "MEGA", model)));
+        for (int n = 1; n <= 45; n++) {
+            double expected = 0;
+            for (var ranking : rankings) expected += 1.0 / (ranking.indexOf(n) + 1);
+            assertEquals(expected / rankings.size(), fit.scores()[n], 1e-12);
+        }
+    }
+
+    @Test void consensusTicketsCoverNewRankedNumbersAtEachSlot() {
+        for (int max : List.of(45, 55)) {
+            var ranking = java.util.stream.IntStream.iterate(max, n -> n - 1).limit(max).boxed().toList();
+            var tickets = ConsensusPortfolio.select(ranking, max, 5);
+            assertEquals(5, tickets.size());
+            for (int slot = 0; slot < tickets.size(); slot++) {
+                assertEquals(ranking.subList(slot * 6, (slot + 1) * 6).stream().sorted().toList(), tickets.get(slot));
+            }
+            assertEquals(30, tickets.stream().flatMap(List::stream).distinct().count());
+            assertEquals(tickets.subList(0, 1), ConsensusPortfolio.select(ranking, max, 1));
+            var invalid = new ArrayList<>(ranking);
+            invalid.set(1, invalid.get(0));
+            assertThrows(IllegalArgumentException.class, () -> ConsensusPortfolio.select(invalid, max, 5));
+        }
+    }
+
+
     @Test void novemberEleventhAddsFeedbackCoverageWithoutReplacingSavedModels() {
         var now=Instant.parse("2026-11-10T13:00:00Z");
         var store=mock(AiLabStore.class);var repository=mock(LotteryNumberRepository.class);

@@ -27,13 +27,14 @@ public final class PredictionBenchmark {
         var manifest = map("protocol", VERSION, "evidenceType", "DEVELOPMENT_REPLAY", "category", category,
                 "eligibleDraws", rows.size(), "budget", options.budget(), "options", options,
                 "historyHash", ForecastProtocol.hash(rows.stream().map(DrawQuality::fingerprint).toList()),
-                "modelPolicyVersion", "logistic-ablation-v1", "generatorVersions", List.of(TicketPortfolio.VERSION, CoveragePortfolio.VERSION,ConcentratedPortfolio.VERSION,HistoricalPortfolio.VERSION),
+                "modelPolicyVersion", "logistic-ablation-v1", "generatorVersions", List.of(TicketPortfolio.VERSION, CoveragePortfolio.VERSION,ConcentratedPortfolio.VERSION,HistoricalPortfolio.VERSION,ConsensusPortfolio.VERSION),
                 "codeVersion",WorkspaceProtocol.fingerprint(PredictionBenchmark.class,AiLabModel.class,AiLabModel.TrainingPolicy.class,
-                        CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,HistoricalPortfolio.class,HistoricalPortfolio.Policy.class,PortfolioDiagnostics.class,AnalyzeService.class,PredictionSupport.class,
+                        CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,HistoricalPortfolio.class,HistoricalPortfolio.Policy.class,ConsensusPortfolio.class,PortfolioDiagnostics.class,AnalyzeService.class,PredictionSupport.class,
                         TemporalRelationshipModel.class,PairRelationshipModel.class,DrawTransitionModel.class),
                 "featureSchema",List.of("intercept","frequency","recent10","decay10","gap30"),
                 "seedProtocol", VERSION + ":category:targetDate", "primaryMetric", "draw_hit4_percent",
-                "assemblyPolicies",map("focused",ConcentratedPortfolio.Policy.focused(),"hybrid",ConcentratedPortfolio.Policy.hybrid(),"selection","FIXED_EXPLORATORY_NOT_TUNED_TO_DRAW"),
+                "assemblyPolicies",map("focused",ConcentratedPortfolio.Policy.focused(),"hybrid",ConcentratedPortfolio.Policy.hybrid(),
+                        "megaConsensusChallenger",ConcentratedPortfolio.TRIPLE_VERSION,"selection","FIXED_EXPLORATORY_NOT_TUNED_TO_DRAW"),
                 "uniformReplicates",20,"replicateSamplingUnit","One draw; each replicate has the same ticket budget and is not another independent draw.",
                 "limitations", "Previously inspectable development data; chronological replay is not prospective evidence. No automatic promotion. Draws, not tickets or random replicates, are the sampling unit.");
         int start = Math.max(options.warmupDraws() + Math.max(3, (rows.size() - options.warmupDraws()) / 2), rows.size() - options.maximumTargets());
@@ -136,6 +137,17 @@ public final class PredictionBenchmark {
                 methods.put(assembly+"_shuffled",outcome(shuffled,target,null));
             }
             methods.put("logistic_triple_coverage", outcome(CoveragePortfolio.selectTriples(ranking,max,options.budget(),VERSION+category+target.getDrawDate(),CoveragePortfolio.Policy.defaults()),target,fit.scores()));
+            var consensus = PredictionExplanation.ranking(AiLabModel.scores(history, category, "consensus"));
+            var policy = ConcentratedPortfolio.Policy.hybrid();
+            String seed = AiLabModel.VERSION + ":" + category + ":" + target.getDrawDate();
+            var baseline = ConcentratedPortfolio.select(consensus, max, options.budget(), seed, policy);
+            methods.put("consensus_hybrid", rankedOutcome(baseline, target, consensus));
+            if ("MEGA".equals(category)) {
+                var triples = ConcentratedPortfolio.selectTriples(consensus, max, options.budget(), seed, policy);
+                methods.put("consensus_triple_hybrid", rankedOutcome(triples, target, consensus));
+            }
+            var disjoint = ConsensusPortfolio.select(consensus, max, options.budget());
+            methods.put("consensus_disjoint", rankedOutcome(disjoint, target, consensus));
             if (analyze != null) {
                 var primary = analyze.analyzeAndPredictWithConfiguration(category, "temporal_learning", "bayesian_graph", history, null);
                 var stack = analyze.analyzeAndPredictWithConfiguration(category, "deep_stacking", "bayesian_graph", history, null);
@@ -203,6 +215,13 @@ public final class PredictionBenchmark {
         double value = 0; for (int n = 1; n < scores.length; n++) value += Math.pow(scores[n] - (actual.contains(n) ? 1 : 0), 2);
         return value / (scores.length - 1);
     }
+    private static Map<String,Object> rankedOutcome(List<List<Integer>> tickets, LotteryNumber target, List<Integer> ranking) {
+        var measured = outcome(tickets, target, null);
+        measured.put("ranking", ranking);
+        measured.put("diagnostics", PortfolioDiagnostics.measure(tickets, target.getNumbers(), ranking));
+        return measured;
+    }
+
     private static Map<String,Object> outcome(List<List<Integer>> tickets, LotteryNumber target, double[] scores) {
         var matches = tickets.stream().map(t -> (int)t.stream().filter(target.getNumbers()::contains).count()).toList();
         double loss = 0; if (scores != null) for (int n = 1; n < scores.length; n++) {
@@ -235,6 +254,7 @@ public final class PredictionBenchmark {
             double variance = deltas.stream().mapToDouble(n -> Math.pow(n - mean, 2)).sum() / Math.max(1, deltas.size() - 1);
             double margin = 1.96 * Math.sqrt(variance / deltas.size());
             result.add(map("model", method, "evaluatedDraws", observations.size(), "evaluatedTickets", observations.size() * budget,
+                    "drawZeroMatchCount", observations.size() - draws[1],
                     "budget", budget, "assembly", AssemblyExperimentReport.summarize(assemblyRows,budget), "averageMatched", sum / (observations.size() * budget), "matchHistogram", histogram,
                     "drawHit3Percent", 100.0 * draws[3] / observations.size(), "drawHit4Percent", 100.0 * draws[4] / observations.size(),
                     "drawHit5Percent", 100.0 * draws[5] / observations.size(), "drawHit4Count", draws[4],

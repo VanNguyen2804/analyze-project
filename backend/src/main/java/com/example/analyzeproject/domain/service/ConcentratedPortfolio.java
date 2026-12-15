@@ -5,6 +5,7 @@ import java.util.*;
 /** Experimental fixed-budget assembly; rank utility is not a win probability. */
 public final class ConcentratedPortfolio {
     public static final String VERSION = "concentrated-hybrid-v1";
+    public static final String TRIPLE_VERSION = "concentrated-triples-v1";
     public record Policy(int topK, int focusedTickets, double overlapPenalty) {
         public Policy {
             if (topK < 6 || topK > 16 || focusedTickets < 1 || focusedTickets > 5 || (topK == 6 && focusedTickets > 1)
@@ -21,6 +22,15 @@ public final class ConcentratedPortfolio {
                 .filter(ticket -> !primary.contains(ticket)).limit(AiLabModel.BUDGET).toList();
     }
     public static List<List<Integer>> select(List<Integer> ranking, int max, int budget, String seed, Policy policy) {
+        return select(ranking, max, budget, seed, policy, false);
+    }
+
+    public static List<List<Integer>> selectTriples(List<Integer> ranking, int max, int budget, String seed, Policy policy) {
+        return select(ranking, max, budget, seed, policy, true);
+    }
+
+    private static List<List<Integer>> select(List<Integer> ranking, int max, int budget, String seed, Policy policy,
+            boolean triplesFirst) {
         if ((max != 45 && max != 55) || budget < 1 || budget > 5 || ranking.size() != max
                 || new HashSet<>(ranking).size() != max || ranking.stream().anyMatch(n -> n == null || n < 1 || n > max))
             throw new IllegalArgumentException("Complete ranking and budget 1..5 required");
@@ -38,12 +48,13 @@ public final class ConcentratedPortfolio {
                 double value = ticket.stream().mapToDouble(n -> utility[n]).sum();
                 double novelty = 0;
                 for (int mask = 0; mask < 64; mask++) {
-                    int size = Integer.bitCount(mask); if (size != 4 && size != 5) continue;
+                    int size = Integer.bitCount(mask);
+                    if (triplesFirst ? size != 3 : size != 4 && size != 5) continue;
                     long subset=0; double weight=0;
                     for(int i=0;i<6;i++)if((mask & (1<<i))!=0){subset|=1L<<ticket.get(i);weight+=utility[ticket.get(i)];}
                     boolean seen=false;
                     for(var previous:selected){long bits=0;for(int n:previous)bits|=1L<<n;if((bits&subset)==subset){seen=true;break;}}
-                    if(!seen)novelty+=weight/size/(size==4?15:6);
+                    if (!seen) novelty += weight / size / (triplesFirst ? 20 : size == 4 ? 15 : 6);
                 }
                 double overlap = 0;
                 for (var previous : selected) {
