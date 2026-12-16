@@ -18,6 +18,14 @@ public class AiLabController {
         try { if(page<0)throw new IllegalArgumentException("Invalid page");String c=category(category);return async?PageJobController.response(jobs.submit("LAB_OVERVIEW",Map.of("category",c,"page",page))):ResponseEntity.ok(lab.overview(c,page)); }
         catch(IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("message",e.getMessage())); }
     }
+    @GetMapping("/incremental") public Object incremental(@RequestParam(defaultValue="MEGA") String category,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="1") int count,@RequestParam(defaultValue="false") boolean predictions) {
+        if(count<1 || count>100 || page<0) return ResponseEntity.badRequest().build();
+        var result=new LinkedHashMap<String,Object>(predictions?lab.predictions(category(category)):lab.overview(category(category),page));
+        var groups=(List<?>)result.get("groups");
+        result.put("hasMore",groups.size()>count);
+        result.put("groups",groups.stream().limit(count).toList());
+        return ResponseEntity.ok(result);
+    }
     @GetMapping("/highlights") public ResponseEntity<?> highlights(@RequestParam(defaultValue="MEGA") String category,@RequestParam(defaultValue="false") boolean async) {
         try { String c=category(category);return async?PageJobController.response(jobs.submit("LAB_HIGHLIGHTS",Map.of("category",c))):ResponseEntity.ok(lab.highlights(c)); }
         catch(IllegalArgumentException e) { return ResponseEntity.badRequest().body(Map.of("message",e.getMessage())); }

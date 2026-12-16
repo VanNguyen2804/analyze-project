@@ -156,6 +156,7 @@ export interface LabPredictionGroup {
   history: (LabPredictionPerformance & { cohort: string; modelVersion: string })[];
 }
 export interface LabPredictions {
+  hasMore?: boolean;
   category: LotteryCategory;
   targetDate: string;
   asOf: string;
@@ -300,6 +301,7 @@ export interface LabGroup {
   status: 'VALIDATION_CANDIDATE' | 'COLLECTING';
 }
 export interface LabOverview {
+  hasMore?: boolean;
   highlights?: LabTicket[];
   enabled: boolean;
   lastRun: LabRun;

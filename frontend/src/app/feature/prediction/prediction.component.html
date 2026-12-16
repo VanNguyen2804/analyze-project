@@ -70,6 +70,13 @@
     </div>
   }
 
+  <app-assembly-experiment
+    [category]="category()"
+    [now]="now()"
+    [predictions]="view()"
+    (captured)="refresh()"
+  />
+  @if (hasMore()) { <button (click)="showMore()" [disabled]="loading()">Show th?m</button> }
   <div class="model-list">
     @for (group of groups(); track group.cohort; let index = $index) {
       @let groupKey = group.targetDate + ':' + group.cohort;
@@ -218,12 +225,7 @@
       </article>
     }
   </div>
-  <app-assembly-experiment
-    [category]="category()"
-    [now]="now()"
-    [predictions]="view()"
-    (captured)="refresh()"
-  />
+
 </section>
 
 <dialog

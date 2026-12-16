@@ -134,7 +134,7 @@ describe('AI Lab prediction page', () => {
     }),
   );
   const endpoint = (category: string) =>
-    `${environment.apiUrl || ''}/api/ai-lab/predictions?category=${category}&async=true`;
+    `${environment.apiUrl || ''}/api/ai-lab/incremental?category=${category}&count=1&predictions=true`;
 
   it('shows ranked Lab models with three rates and denominators, without requesting legacy algorithms', fakeAsync(() => {
     const fixture = TestBed.createComponent(PredictionComponent);

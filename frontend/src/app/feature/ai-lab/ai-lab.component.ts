@@ -28,6 +28,8 @@ export class AiLabComponent implements OnInit {
   readonly backend = inject(BackendReadinessService);
   readonly category = signal<LotteryCategory>('MEGA');
   readonly page = signal(0);
+  readonly count = signal(1);
+  showMore() { if (!this.busy()) { this.count.update(n => n + 1); this.load(); } }
   readonly activeSection = signal('models');
   readonly sections = [
     { id: 'models', label: 'Mô hình' },
@@ -53,7 +55,7 @@ export class AiLabComponent implements OnInit {
         switchMap((query) => {
           this.busy.set(true);
           this.error.set('');
-          return this.api.labOverview(query.category, query.page).pipe(
+          return this.api.labOverview(query.category, query.page, this.count()).pipe(
             catchError(() => {
               this.error.set('Không tải được phòng thử nghiệm. Hãy thử tải lại.');
               return EMPTY;
@@ -73,6 +75,7 @@ export class AiLabComponent implements OnInit {
       .subscribe((category) => {
         this.category.set(category === 'POWER' ? 'POWER' : 'MEGA');
         this.page.set(0);
+        this.count.set(1);
         this.data.set(undefined);
         this.load();
       });

@@ -34,6 +34,9 @@ export class PredictionComponent {
   private readonly destroy = inject(DestroyRef);
   private readonly reload = new Subject<void>();
   private readonly response = signal<LabPredictions | null>(null);
+  readonly count = signal(1);
+  showMore() { if (!this.loading()) { this.count.update(n => n + 1); this.refresh(); } }
+  readonly hasMore = computed(() => this.view()?.hasMore);
   readonly now = signal(Date.now());
   readonly category = this.categories.category;
   readonly loading = signal(false);
@@ -87,6 +90,7 @@ export class PredictionComponent {
       .pipe(
         tap(() => {
           this.response.set(null);
+          this.count.set(1);
           this.expandedGroup.set(null);
           this.error.set('');
           this.copyMessage.set('');
@@ -97,7 +101,7 @@ export class PredictionComponent {
             tap(() => this.now.set(Date.now())),
             exhaustMap(() => {
               this.loading.set(true);
-              return this.api.labPredictions(category).pipe(
+              return this.api.labPredictions(category, this.count()).pipe(
                 tap((value) => {
                   if (value.category !== category) throw new Error('Loại xổ số không khớp.');
                   this.response.set(value);
