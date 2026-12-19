@@ -1,4 +1,5 @@
 import { LotteryCategory } from './lottery-category.model';
+import { AssemblySummary } from './forecast.model';
 
 export interface EvidenceInventory {
   asOf: string;
@@ -25,6 +26,7 @@ export interface EvidenceInventory {
   lab: { savedTickets: number; savedDraws: number; settledDraws: number; excludedTickets: number };
 }
 export interface BenchmarkSummary {
+  assembly?: AssemblySummary;
   model: string;
   evaluatedDraws: number;
   evaluatedTickets: number;

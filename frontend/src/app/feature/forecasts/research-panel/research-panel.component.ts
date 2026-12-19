@@ -102,6 +102,7 @@ export class ResearchPanelComponent implements OnChanges {
           frequency: 'Tần suất',
           shrunk_frequency: 'Tần suất làm trơn',
           logistic_default: 'Logistic mặc định',
+          logistic_history_assembly: 'Ghép theo bằng chứng lịch sử (không ngẫu nhiên)',
           logistic_selected: 'Logistic chọn trên validation',
           logistic_calibrated: 'Logistic hiệu chuẩn',
           logistic_feedback_simulated: 'Logistic + feedback mô phỏng',

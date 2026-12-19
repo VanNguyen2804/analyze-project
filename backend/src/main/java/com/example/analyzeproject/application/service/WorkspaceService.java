@@ -178,6 +178,7 @@ public class WorkspaceService {
             case "logistic_concentrated" -> "Thử nghiệm ghép tập trung";
             case "logistic_hybrid" -> "Thử nghiệm kết hợp";
             case "logistic_hybrid_extra" -> "Thử nghiệm phủ rộng bổ sung";
+            case "logistic_history_assembly" -> "Ghép theo bằng chứng lịch sử";
             case "shrunk_frequency" -> "Tần suất làm trơn (thử nghiệm)";
             case "logistic_coverage" -> "Logistic + độ phủ (thử nghiệm)";
             default -> "Tần suất suy giảm";

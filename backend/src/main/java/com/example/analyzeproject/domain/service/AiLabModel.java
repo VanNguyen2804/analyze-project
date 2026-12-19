@@ -8,7 +8,7 @@ import java.util.stream.IntStream;
 public final class AiLabModel {
     public static final String VERSION = "ai-lab-dense-feedback-v2";
     public static final int BUDGET = 5;
-    public static final List<String> MODELS = List.of("recency", "shrunk_frequency");
+    public static final List<String> MODELS = List.of("logistic", "logistic_no_feedback", "recency", "shrunk_frequency", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid", HistoricalPortfolio.MODEL);
     public static boolean usesFeedback(String model) { return Set.of("logistic", "logistic_feedback_coverage").contains(model); }
     public static boolean usesCoverage(String model) { return Set.of("logistic_coverage", "logistic_feedback_coverage").contains(model); }
     private AiLabModel() {}
@@ -85,7 +85,7 @@ public final class AiLabModel {
     }
     public static Fit fit(List<LotteryNumber> input, String category, String model, TrainingPolicy policy) {
         if (!Set.of("MEGA", "POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
-        if (Set.of("logistic_no_feedback", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid").contains(model)) model = "logistic";
+        if (Set.of("logistic_no_feedback", "logistic_coverage", "logistic_feedback_coverage", "logistic_concentrated", "logistic_hybrid",HistoricalPortfolio.MODEL).contains(model)) model = "logistic";
         if ("consensus".equals(model)) {
             Fit base = fit(input, category, "logistic_no_feedback", policy);
             var sources = List.of(base.scores(), fit(input, category, "recency", policy).scores(),

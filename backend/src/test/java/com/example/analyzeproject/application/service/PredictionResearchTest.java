@@ -80,6 +80,11 @@ class PredictionResearchTest {
         var study=new PredictionBenchmark(null); var options=new PredictionBenchmark.Options(10,3,180,3);
         var rows=history("MEGA",18);var before=study.run(rows,"MEGA",options);
         assertEquals("COMPLETED",before.get("status"));
+        for(var row:(List<Map<String,Object>>)before.get("summary")) {
+            var assembly=(Map<String,Object>)row.get("assembly");
+            assertEquals(3,assembly.get("evaluatedDraws"));assertEquals(9,assembly.get("evaluatedTickets"));
+            assertEquals(3,((List<?>)assembly.get("levels")).size());
+        }
         Collections.reverse(rows); assertEquals(ForecastProtocol.hash(before),ForecastProtocol.hash(study.run(rows,"MEGA",options)));
         Collections.reverse(rows);
         var observations=(List<Map<String,Object>>)before.get("byDraw");

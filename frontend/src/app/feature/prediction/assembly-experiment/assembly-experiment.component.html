@@ -1,0 +1,395 @@
+<section class="assembly-experiment" aria-label="Bộ thử nghiệm và thống kê ghép vé">
+  <header>
+    <div>
+      <span class="eyebrow">THỬ NGHIỆM · {{ category() }} · 5 VÉ / NHÓM / KỲ</span>
+      <h2>Chọn đúng số, ghép đúng vé?</h2>
+    </div>
+    <button type="button" (click)="capture()" [disabled]="running()">
+      {{ running() ? 'Đang kiểm tra…' : 'Chốt / đối soát thử nghiệm' }}
+    </button>
+  </header>
+  <p>
+    Đo riêng số đúng trong hợp 5 vé và số khớp trên một vé. Chỉ tính bộ đủ 5 vé khác nhau đã chốt
+    trước giờ quay và đã đối soát; không tạo bù dự đoán quá khứ.
+  </p>
+  @if (message()) {
+    <p role="status">{{ message() }}</p>
+  }
+  <details class="current-batches">
+    <summary>Bộ thử nghiệm đã lưu cho kỳ tới · {{ experiments().length }} nhóm</summary>
+    <p>
+      Bộ mới “Ghép theo bằng chứng lịch sử” xét các tổ hợp trong top 12 số theo Logistic, dùng thêm
+      đồng xuất hiện của cặp số và không lấy mẫu ngẫu nhiên. Mỗi nhóm giữ 5 vé; các cách ghép cũ
+      được giữ làm đối chứng.
+    </p>
+    <p>
+      Điểm mô hình và tần suất quá khứ chưa phải xác suất trúng đã hiệu chuẩn. Khoảng vắng không có
+      nghĩa số đó sắp đến lượt.
+    </p>
+    @for (group of experiments(); track group.cohort) {
+      <article>
+        <h3>{{ name(group.model) }} · {{ group.targetDate | date: 'dd/MM/yyyy' }}</h3>
+        <p>{{ group.modelVersion }} · {{ group.tickets.length }} vé đọc lại từ sổ đã lưu</p>
+        @if (group.model !== 'logistic_history_assembly') {
+          <p class="note">
+            Đối chứng đã lưu · giữ cách ghép cũ, có thể có lấy mẫu. Đây không phải bộ ghép theo bằng
+            chứng mới.
+          </p>
+        }
+        @for (ticket of group.tickets; track ticket.id; let i = $index) {
+          <div class="saved-ticket">
+            <span>Dãy {{ i + 1 }}</span
+            ><strong>{{ ticket.numbers.join(' · ') }}</strong
+            ><button type="button" (click)="copy(ticket.numbers)">Sao chép</button>
+          </div>
+          @if (ticket.selectionEvidence; as evidence) {
+            <details class="number-evidence">
+              <summary>
+                Vì sao chọn sáu số này? · {{ evidence.trainingDraws }} kỳ dữ liệu trước quay
+              </summary>
+              <p>
+                Dữ liệu {{ evidence.trainingFrom | date: 'dd/MM/yyyy' }} –
+                {{ evidence.trainingThrough | date: 'dd/MM/yyyy' }} · {{ evidence.version }} · chỉ
+                xét top {{ evidence.candidateNumbers }} số.
+              </p>
+              <p>
+                Điểm ghép = điểm số chuẩn hóa + 0,15 × điểm cặp − chi phí trùng với vé đã chọn. Đây
+                là tiêu chí thử nghiệm cố định, không phải xác suất của vé.
+              </p>
+              <p>
+                Điểm số {{ evidence.numberScore | number: '1.3-3' }} · điểm cặp
+                {{ evidence.pairScore | number: '1.3-3' }} · chi phí trùng
+                {{ evidence.overlapCost | number: '1.3-3' }} · tổng
+                {{ evidence.selectionScore | number: '1.3-3' }}.
+              </p>
+              <div class="table-scroll">
+                <table>
+                  <caption>
+                    Bằng chứng đã lưu cho từng số trước kỳ quay
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th>Số / hạng</th>
+                      <th>Xuất hiện trong lịch sử</th>
+                      <th>Gần nhất</th>
+                      <th>Vắng</th>
+                      <th>Điểm mô hình</th>
+                      <th>Lý do xếp hạng</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of evidence.numbers; track item.number) {
+                      <tr>
+                        <th>{{ item.number }} · #{{ item.rank }}</th>
+                        <td>{{ item.historicalCount }}/{{ item.trainingDraws }} kỳ</td>
+                        <td>{{ item.recentCount }}/{{ item.recentDraws }} kỳ</td>
+                        <td>{{ item.gapDraws }} kỳ</td>
+                        <td>
+                          {{ item.modelScore | number: '1.4-4' }}<small>Chưa hiệu chuẩn</small>
+                        </td>
+                        <td>
+                          {{ numberReason(item)
+                          }}<small
+                            >Đóng góp logit: toàn bộ
+                            {{ item.contributions['frequency'] | number: '1.4-4' }} · gần đây
+                            {{ item.contributions['recent10'] | number: '1.4-4' }} · suy giảm
+                            {{ item.contributions['decay10'] | number: '1.4-4' }} · khoảng vắng
+                            {{ item.contributions['gap30'] | number: '1.4-4' }}</small
+                          >
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <p>
+                Các cặp có bằng chứng đồng xuất hiện mạnh nhất trong vé (không khẳng định sẽ lặp
+                lại):
+              </p>
+              @for (pair of evidence.strongestPairs; track $index) {
+                <p>
+                  {{ pair.numbers.join('–') }}: cùng xuất hiện {{ pair.historicalCount }}/{{
+                    pair.trainingDraws
+                  }}
+                  kỳ · tỷ số so nền ngẫu nhiên sau làm trơn
+                  {{ pair.smoothedLift | number: '1.2-2' }}. Giá trị dưới 1 nghĩa là thấp hơn nền,
+                  không phải tín hiệu tăng.
+                </p>
+              }
+            </details>
+          } @else if (group.model === 'logistic_history_assembly') {
+            <p>Chưa đọc được bằng chứng đã lưu; không tự dựng lý do từ kết quả mới.</p>
+          }
+        }
+      </article>
+    } @empty {
+      <p>
+        Chưa có bộ thử nghiệm hợp lệ cho kỳ tới. Dùng nút chốt để kiểm tra dữ liệu và trạng thái tạo
+        bộ.
+      </p>
+    }
+  </details>
+  @if (report(); as report) {
+    <div class="actions">
+      <label
+        >Mô hình
+        <select [value]="model()" (change)="model.set($any($event.target).value)">
+          <option value="">Tất cả mô hình</option>
+          @for (id of models(); track id) {
+            <option [value]="id">{{ name(id) }}</option>
+          }
+        </select></label
+      >
+      <button type="button" (click)="download()">Tải thống kê JSON</button>
+    </div>
+    <p class="note">
+      Mỗi nhóm phiên bản được đo riêng. Hợp vé phủ nhiều số dễ chứa kết quả đúng hơn; độ phủ cao
+      chưa chứng minh khả năng dự đoán. Tỷ lệ dưới đây là lịch sử, không phải xác suất kỳ tới.
+    </p>
+    <p>
+      {{ exclusions() }} bộ quá khứ bị loại vì thiếu / trùng vé, chưa đối soát hoặc kết quả không
+      nhất quán.
+    </p>
+    @for (cohort of cohorts(); track cohort.cohort) {
+      <article class="cohort">
+        <h3>
+          {{ name(cohort.model) }} · {{ cohort.summary.evaluatedDraws }} kỳ /
+          {{ cohort.summary.evaluatedTickets }} vé
+        </h3>
+        <p>
+          {{ cohort.modelVersion }} · Nhóm {{ cohort.cohortTag ?? cohort.cohort }} ·
+          {{ cohort.timeline[cohort.timeline.length - 1]?.targetDate | date: 'dd/MM/yyyy' }} –
+          {{ cohort.timeline[0]?.targetDate | date: 'dd/MM/yyyy' }}
+        </p>
+        <div class="metrics">
+          <div>
+            <strong>{{ cohort.summary.averageUniqueNumbers | number: '1.1-1' }}</strong
+            ><span>Số khác nhau TB / kỳ</span
+            ><small
+              >{{ cohort.summary.minimumUniqueNumbers }}–{{
+                cohort.summary.maximumUniqueNumbers
+              }}
+              số</small
+            >
+          </div>
+          <div>
+            <strong>{{ cohort.summary.averageUnionHits | number: '1.2-2' }}</strong
+            ><span>Số đúng TB trong hợp vé</span>
+          </div>
+          <div>
+            <strong>{{ cohort.summary.averageBestTicketHits | number: '1.2-2' }}</strong
+            ><span>Khớp TB của vé tốt nhất</span>
+          </div>
+          <div>
+            <strong>{{ cohort.summary.averageAssemblyGap | number: '1.2-2' }}</strong
+            ><span>Chênh hợp vé − vé tốt nhất</span>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <caption>
+              Khả năng gom số đúng vào một vé · mỗi kỳ chỉ đếm một lần
+            </caption>
+            <thead>
+              <tr>
+                <th>Mức</th>
+                <th>Hợp vé có đủ số đúng</th>
+                <th>Có một vé đạt mức</th>
+                <th>Bị rải số</th>
+                <th>Gom thành công khi hợp đủ</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (level of cohort.summary.levels; track level.threshold) {
+                <tr>
+                  <th scope="row">≥{{ level.threshold }} số</th>
+                  <td>{{ level.opportunityDraws }}/{{ cohort.summary.evaluatedDraws }} kỳ</td>
+                  <td>
+                    {{ level.hitDraws }}/{{ cohort.summary.evaluatedDraws }} ·
+                    {{ level.drawPercent | number: '1.1-1' }}%
+                  </td>
+                  <td>{{ level.missedDraws }} kỳ</td>
+                  <td>
+                    {{ level.hitDraws }}/{{ level.opportunityDraws }} ·
+                    {{
+                      level.conversionPercent === null
+                        ? 'Chưa có cơ hội'
+                        : (level.conversionPercent | number: '1.1-1') + '%'
+                    }}
+                    @if (level.conversionInterval95.length) {
+                      <small
+                        >Khoảng Wilson 95%: {{ level.conversionInterval95[0] | number: '1.1-1' }}–{{
+                          level.conversionInterval95[1] | number: '1.1-1'
+                        }}%</small
+                      >
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <details>
+          <summary>Phân bố và chi tiết từng kỳ</summary>
+          <div class="table-scroll">
+            <table>
+              <caption>
+                Phân bố 0–6 số đúng
+              </caption>
+              <thead>
+                <tr>
+                  <th>Số đúng</th>
+                  <th>Số kỳ theo hợp vé</th>
+                  <th>Số kỳ theo vé tốt nhất</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (count of cohort.summary.unionHistogram; track $index; let k = $index) {
+                  <tr>
+                    <th>{{ k }}</th>
+                    <td>{{ count }}</td>
+                    <td>{{ cohort.summary.bestTicketHistogram[k] }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <label
+            ><input
+              type="checkbox"
+              [checked]="missedOnly()"
+              (change)="missedOnly.set($any($event.target).checked)"
+            />
+            Chỉ kỳ hợp vé có ≥3 số đúng nhưng mọi vé khớp ≤2</label
+          >
+          @for (draw of cohort.timeline; track draw.targetDate) {
+            @if (!missedOnly() || (draw.unionHits >= 3 && draw.bestTicketHits < 3)) {
+              <details class="draw">
+                <summary>
+                  {{ draw.targetDate | date: 'dd/MM/yyyy' }} · Hợp {{ draw.unionHits }}/6 · Vé tốt
+                  nhất {{ draw.bestTicketHits }}/6 · Phủ {{ draw.uniqueNumberCount }} số
+                </summary>
+                <p>
+                  Kết quả: {{ draw.actualNumbers.join(' · ') }} · Chênh lệch: {{ draw.assemblyGap }}
+                </p>
+                @if (draw.topKHits['12'] !== undefined) {
+                  <p>
+                    Số đúng trong ranking: top 6 = {{ draw.topKHits['6'] }} · top 10 =
+                    {{ draw.topKHits['10'] }} · top 12 = {{ draw.topKHits['12'] }} · top 16 =
+                    {{ draw.topKHits['16'] }}
+                  </p>
+                }
+                @for (ticket of draw.tickets; track $index; let i = $index) {
+                  <div class="historical-ticket">
+                    <span>Dãy {{ i + 1 }}:</span>
+                    @for (n of ticket; track n) {
+                      <span class="ball" [class.hit]="draw.actualNumbers.includes(n)">{{ n }}</span>
+                    }
+                    <strong>{{ draw.ticketMatches[i] }}/6</strong>
+                  </div>
+                  @if (draw.selectionEvidence?.[i]; as evidence) {
+                    <details>
+                      <summary>
+                        Lý do đã chốt trước kỳ quay · đến
+                        {{ evidence.trainingThrough | date: 'dd/MM/yyyy' }}
+                      </summary>
+                      @for (item of evidence.numbers; track item.number) {
+                        <p>
+                          Số {{ item.number }} · hạng {{ item.rank }} · xuất hiện
+                          {{ item.historicalCount }}/{{ item.trainingDraws }} kỳ · gần đây
+                          {{ item.recentCount }}/{{ item.recentDraws }} · điểm
+                          {{ item.modelScore | number: '1.4-4' }} (chưa hiệu chuẩn).
+                          {{ numberReason(item) }}
+                        </p>
+                      }
+                    </details>
+                  }
+                }
+              </details>
+            }
+          }
+        </details>
+      </article>
+    } @empty {
+      <p>Chưa có bộ đã đối soát đủ điều kiện cho thống kê này. Không coi thiếu dữ liệu là 0%.</p>
+    }
+    <details class="comparisons">
+      <summary>So sánh cách ghép trên cùng kỳ, cùng ranking, cùng phiên bản</summary>
+      <p>
+        Chỉ ghép cặp khi lịch sử, ranking, cấu hình chấm điểm, phiên bản code và kết quả giống nhau.
+        Mỗi phía 5 vé/kỳ. Đây là thống kê mô tả; không tự chọn mô hình thắng để áp dụng.
+      </p>
+      @for (pair of report.comparisons; track pair.key) {
+        <article>
+          <h3>{{ name(pair.leftModel) }} ↔ {{ name(pair.rightModel) }}</h3>
+          <p>
+            {{ pair.pairedDraws }} kỳ chung · Nhóm {{ pair.leftTag ?? pair.leftCohort }} /
+            {{ pair.rightTag ?? pair.rightCohort }}
+          </p>
+          <div class="table-scroll">
+            <table>
+              <caption>
+                Tỷ lệ kỳ có vé đạt mức và tỷ lệ gom số có điều kiện
+              </caption>
+              <thead>
+                <tr>
+                  <th>Mức</th>
+                  <th>{{ name(pair.leftModel) }}</th>
+                  <th>{{ name(pair.rightModel) }}</th>
+                  <th>Chênh trái − phải</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (left of pair.left.levels; track left.threshold) {
+                  @if (level(pair.right, left.threshold); as right) {
+                    <tr>
+                      <th>≥{{ left.threshold }}</th>
+                      <td>
+                        {{ left.hitDraws }}/{{ pair.pairedDraws }} ·
+                        {{ left.drawPercent | number: '1.1-1' }}%<small
+                          >Gom: {{ left.hitDraws }}/{{ left.opportunityDraws }}</small
+                        >
+                      </td>
+                      <td>
+                        {{ right.hitDraws }}/{{ pair.pairedDraws }} ·
+                        {{ right.drawPercent | number: '1.1-1' }}%<small
+                          >Gom: {{ right.hitDraws }}/{{ right.opportunityDraws }}</small
+                        >
+                      </td>
+                      <td>
+                        {{ (left.drawPercent ?? 0) - (right.drawPercent ?? 0) | number: '1.1-1' }}
+                        điểm %
+                      </td>
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Vé tốt nhất: trái cao hơn {{ pair.leftBetterDraws }} kỳ · phải cao hơn
+            {{ pair.rightBetterDraws }} kỳ · bằng nhau
+            {{ pair.pairedDraws - pair.leftBetterDraws - pair.rightBetterDraws }} kỳ.
+          </p>
+          <details>
+            <summary>Các kỳ so sánh và mã phiên bản</summary>
+            <p>{{ pair.targetDates.join(' · ') }}</p>
+            <code>{{ pair.leftCohort }}</code
+            ><code>{{ pair.rightCohort }}</code>
+          </details>
+        </article>
+      } @empty {
+        <p>Chưa đủ hai bộ tương thích trên cùng kỳ. Không so tỷ lệ từ hai tập kỳ khác nhau.</p>
+      }
+    </details>
+  } @else {
+    <p>
+      Chưa tải được thống kê thử nghiệm. Nếu backend chưa cập nhật phiên bản mới, phần dự đoán cũ
+      vẫn dùng được.
+    </p>
+  }
+  <button type="button" #researchTrigger>Mở benchmark phát lại theo thời gian</button>
+  @defer (on interaction(researchTrigger)) {
+    <app-research-panel [category]="category()" />
+  }
+</section>

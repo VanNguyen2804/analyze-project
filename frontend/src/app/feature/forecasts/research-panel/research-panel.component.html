@@ -119,6 +119,53 @@
             </tbody>
           </table>
         </div>
+        <details class="assembly-replay">
+          <summary>Chẩn đoán rải số trong benchmark phát triển</summary>
+          <p>
+            Cùng tập kỳ đánh giá và ngân sách. Cấu hình đã chọn ở đoạn trước; mỗi kỳ chỉ dùng lịch
+            sử trước kết quả. Chưa phải bằng chứng dự đoán tương lai.
+          </p>
+          <div class="table-scroll">
+            <table>
+              <caption>
+                Độ rộng hợp vé và khả năng gom số đúng vào một vé
+              </caption>
+              <thead>
+                <tr>
+                  <th>Cách ghép</th>
+                  <th>Số khác nhau TB</th>
+                  <th>Số đúng trong hợp TB</th>
+                  <th>Vé tốt nhất TB</th>
+                  <th>≥3: đạt / có cơ hội</th>
+                  <th>≥4: đạt / có cơ hội</th>
+                  <th>≥5: đạt / có cơ hội</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of result.summary; track row.model) {
+                  @if (row.assembly; as assembly) {
+                    <tr>
+                      <th>{{ modelName(row.model) }}</th>
+                      <td>{{ assembly.averageUniqueNumbers | number: '1.1-1' }}</td>
+                      <td>{{ assembly.averageUnionHits | number: '1.2-2' }}</td>
+                      <td>{{ assembly.averageBestTicketHits | number: '1.2-2' }}</td>
+                      @for (level of assembly.levels; track level.threshold) {
+                        <td>
+                          {{ level.hitDraws }}/{{ level.opportunityDraws }} ·
+                          {{
+                            level.conversionPercent === null
+                              ? 'Chưa có cơ hội'
+                              : (level.conversionPercent | number: '1.1-1') + '%'
+                          }}<small>Bị rải: {{ level.missedDraws }} kỳ</small>
+                        </td>
+                      }
+                    </tr>
+                  }
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
         <p class="source-note">
           Đã so nhiều ứng viên trên dữ liệu phát triển. Chênh lệch trên bảng chưa xác nhận lợi thế
           dự đoán; khoảng bất định và vé từng kỳ có trong file JSON.

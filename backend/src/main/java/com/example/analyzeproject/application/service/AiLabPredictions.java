@@ -100,7 +100,7 @@ final class AiLabPredictions {
     private static Map<String,Object> statistics(List<List<Map<String,Object>>> draws) {
         var tickets=draws.stream().flatMap(List::stream).toList();
         List<Map<String,Object>> levels=new ArrayList<>();
-        for(int threshold:List.of(3,2,1)) {
+        for(int threshold:List.of(5,4,3,2,1)) {
             long hits=draws.stream().filter(draw->draw.stream().anyMatch(r->matched(r)>=threshold)).count();
             levels.add(map("threshold",threshold,"drawHits",hits,"drawPercent",draws.isEmpty()?null:100.0*hits/draws.size()));
         }

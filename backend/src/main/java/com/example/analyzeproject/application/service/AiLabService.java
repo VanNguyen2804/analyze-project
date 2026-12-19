@@ -22,7 +22,7 @@ public class AiLabService {
     private final AiLabModel.FeedbackPolicy feedbackPolicy;
     private final Clock clock;
     private final boolean challengersEnabled;
-    private record OverviewCache(List<Map<String,Object>> rows,List<Map<String,Object>> groups,List<Map<String,Object>> eligibleRows,Instant asOf,long expiresAt) {}
+    private record OverviewCache(List<Map<String,Object>> rows,List<Map<String,Object>> groups,List<Map<String,Object>> eligibleRows,Map<String,Object> assemblyExperiment,Instant asOf,long expiresAt) {}
     private final Map<String,OverviewCache> overviewCache=new ConcurrentHashMap<>();
     private final Map<String,ReentrantLock> readMonitors=Map.of("MEGA",new ReentrantLock(),"POWER",new ReentrantLock());
     private final AtomicLong readEpoch=new AtomicLong();
@@ -47,14 +47,15 @@ public class AiLabService {
             String upcoming=ForecastProtocol.target(category,clock.instant()).toString();
             var rows=forecasts.stream().map(f->{
                 var row=map("id",f.get("id"),"slot",f.get("slot"),"model",f.get("labModel"),"targetDate",f.get("targetDate"),"numbers",f.get("numbers"),
-                        "createdAt",f.get("createdAt"),"modelVersion",f.get("modelVersion"),"cohort",cohortKey(f),"historyHash",f.get("historyHash"),"experimentPolicy",f.get("configuration") instanceof Map<?,?> c?c.get("concentrationPolicy"):null,"feedback",feedbackSummary(f),"settlement",latest.get(f.get("id")));
+                    "createdAt",f.get("createdAt"),"modelVersion",f.get("modelVersion"),"cohort",cohortKey(f),"historyHash",f.get("historyHash"),"selectionEvidence",f.get("selectionEvidence"),"experimentPolicy",f.get("configuration") instanceof Map<?,?> c?c.get("concentrationPolicy"):null,"feedback",feedbackSummary(f),"settlement",latest.get(f.get("id")));
                 if(upcoming.equals(f.get("targetDate"))) row.put("replacementSuggestion",AiLabPredictions.replacement(f,"POWER".equals(category)?55:45));
                 return row;
             }).toList();
             // Retain only the rendered rows/statistics, never full configurations or probability matrices.
             Set<Object> validIds=eligible.stream().map(f->f.get("id")).collect(java.util.stream.Collectors.toSet());
             var eligibleRows=rows.stream().filter(f->validIds.contains(f.get("id"))).toList();
-            var result=new OverviewCache(rows,groups,eligibleRows,clock.instant(),System.nanoTime()+30_000_000_000L);
+            var assemblyExperiment=AssemblyExperimentReport.project(eligible,view.settlements(),category,clock.instant());
+            var result=new OverviewCache(rows,groups,eligibleRows,assemblyExperiment,clock.instant(),System.nanoTime()+30_000_000_000L);
             if(readEpoch.get()==epoch)overviewCache.put(category,result);
             return result;
         }finally{monitor.unlock();}
@@ -73,19 +74,19 @@ public class AiLabService {
         this.feedbackPolicy=feedbackPolicy;
         this.clock=clock;
         this.challengersEnabled=challengersEnabled;
-        codeVersion=WorkspaceProtocol.fingerprint(AiLabModel.class,AiLabModel.TrainingPolicy.class,AiLabService.class,AiLabFeedback.class,AiLabProbability.class,ForecastProtocol.class,DrawQuality.class,CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,ConsensusPortfolio.class);
+        codeVersion=WorkspaceProtocol.fingerprint(AiLabModel.class,AiLabModel.TrainingPolicy.class,AiLabService.class,AiLabFeedback.class,AiLabProbability.class,ForecastProtocol.class,DrawQuality.class,CoveragePortfolio.class,CoveragePortfolio.Policy.class,ConcentratedPortfolio.class,ConcentratedPortfolio.Policy.class,HistoricalPortfolio.class,HistoricalPortfolio.Policy.class,ConsensusPortfolio.class);
     }
     private static final String HYBRID = "logistic_hybrid";
     private static final String HYBRID_EXTRA = "logistic_hybrid_extra";
 
     public static boolean experimental(String model) {
-        return Set.of("shrunk_frequency","logistic_coverage","logistic_feedback_coverage","logistic_concentrated",HYBRID,HYBRID_EXTRA).contains(model);
+        return Set.of("shrunk_frequency","logistic_coverage","logistic_feedback_coverage","logistic_concentrated",HYBRID,HYBRID_EXTRA,HistoricalPortfolio.MODEL).contains(model);
     }
     public List<Map<String,Object>> experiments(String category) {
         if (!Set.of("MEGA","POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
         String target=ForecastProtocol.target(category,clock.instant()).toString();
         var current=readOverview(category).eligibleRows().stream().filter(r->target.equals(r.get("targetDate"))
-                && Set.of("logistic_concentrated",HYBRID,HYBRID_EXTRA).contains(r.get("model"))
+                && Set.of("logistic_concentrated",HYBRID,HYBRID_EXTRA,HistoricalPortfolio.MODEL).contains(r.get("model"))
                 && (!(r.get("settlement") instanceof Map<?,?> e) || "PENDING".equals(e.get("status")))).toList();
         Map<String,List<Map<String,Object>>> batches=new TreeMap<>();
         current.forEach(r->batches.computeIfAbsent(r.get("model")+"|"+r.get("cohort"),key->new ArrayList<>()).add(r));
@@ -100,7 +101,12 @@ public class AiLabService {
     }
 
     private static List<String> captureModels(String category) {
-        return AiLabModel.MODELS;
+        if (!"MEGA".equals(category)) return AiLabModel.MODELS;
+        var models = new ArrayList<>(AiLabModel.MODELS);
+        models.remove(HYBRID);
+        models.add(0, HYBRID_EXTRA);
+        models.add(0, HYBRID);
+        return models;
     }
 
     public Map<String,Object> run() {
@@ -140,6 +146,10 @@ public class AiLabService {
                         if (HYBRID_EXTRA.equals(model)) config.put("generatorPolicy", "hybrid-extra-coverage-v1");
                         if (consensus) config.put("fusionPolicy", "equal-reciprocal-rank-distinct-logistic-recency-frequency-v1");
                         if ("shrunk_frequency".equals(model)) config.put("priorDraws", 16);
+                        if (HistoricalPortfolio.MODEL.equals(model)) {
+                            config.put("generatorPolicy",HistoricalPortfolio.VERSION);
+                            config.put("historyAssemblyPolicy",HistoricalPortfolio.Policy.defaults());
+                        }
                         // Validate freshness before fitting; do not capture a partially trained or stale batch.
                         ForecastProtocol.prepare(history,category,"validation",AiLabModel.VERSION,codeVersion,config,List.of(1,2,3,4,5,6),now);
                         String seed=AiLabModel.VERSION+":"+category+":"+target;
@@ -151,7 +161,8 @@ public class AiLabService {
                         }
                         var fit=AiLabModel.usesFeedback(model)?AiLabModel.applyFeedback(logisticBase,history,category,feedback.rounds(),feedbackPolicy)
                                 :model.startsWith("logistic")?logisticBase:AiLabModel.fit(history,category,model);var modelScores=fit.scores();
-                        var tickets=HYBRID_EXTRA.equals(model)
+                        var historical=HistoricalPortfolio.MODEL.equals(model)?HistoricalPortfolio.select(history,category,fit,AiLabModel.BUDGET,HistoricalPortfolio.Policy.defaults()):null;
+                        var tickets=historical!=null?historical.tickets():HYBRID_EXTRA.equals(model)
                                 ? ConcentratedPortfolio.hybridExtra(PredictionExplanation.ranking(modelScores),modelScores.length-1,seed,hybridTickets)
                                 : consensus ? ConsensusPortfolio.select(PredictionExplanation.ranking(modelScores), modelScores.length - 1, AiLabModel.BUDGET)
                                 : concentrated ? ConcentratedPortfolio.select(PredictionExplanation.ranking(modelScores), modelScores.length - 1,
@@ -172,9 +183,12 @@ public class AiLabService {
                                 explanation.remove("modelWeights");
                                 explanation.put("fusionPolicy", config.get("fusionPolicy"));
                             }
+                            if(historical!=null) {
+                                f.put("selectionEvidence",historical.evidence().get(slot));
+                                explanation.put("selectionPolicy",HistoricalPortfolio.VERSION);
+                            }
                             if(AiLabModel.usesFeedback(model))explanation.put("feedback",feedback.audit());
-                            explanation.put("selectionPolicy", consensus || concentrated || HYBRID_EXTRA.equals(model) || AiLabModel.usesCoverage(model)
-                                    ? config.get("generatorPolicy") : slot == 0 ? "top_six" : "seeded_weighted_sample");
+                            explanation.put("selectionPolicy",consensus?ConsensusPortfolio.VERSION:historical!=null?HistoricalPortfolio.VERSION:HYBRID_EXTRA.equals(model)?config.get("generatorPolicy"):config.get("generatorPolicy").equals(ConcentratedPortfolio.VERSION)?ConcentratedPortfolio.VERSION:AiLabModel.usesCoverage(model)?CoveragePortfolio.VERSION:slot==0?"top_six":"seeded_weighted_sample");
                             f.put("experimentId","vietlott-challengers-2026-11");
                             f.put("modelPolicyVersion", model + (consensus ? ":v2" : ":v1"));
                             f.put("evaluationVersion","lab-outcomes-v2");
@@ -219,7 +233,7 @@ public class AiLabService {
         var view=readOverview(category);
         String target=ForecastProtocol.target(category,clock.instant()).toString();
         return map("category",category,"targetDate",target,"asOf",view.asOf().toString(),
-                "groups",AiLabPredictions.project(view.eligibleRows(),target));
+                "groups",AiLabPredictions.project(view.eligibleRows(),target),"assemblyExperiment",view.assemblyExperiment());
     }
     private List<Map<String,Object>> currentHighlights(String category,OverviewCache view) {
         String target=ForecastProtocol.target(category,clock.instant()).toString();

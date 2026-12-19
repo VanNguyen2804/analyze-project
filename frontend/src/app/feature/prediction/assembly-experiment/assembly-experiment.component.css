@@ -1,0 +1,164 @@
+:host {
+  display: block;
+  margin-top: 24px;
+  color: #dce8f3;
+}
+.assembly-experiment {
+  border: 1px solid #365168;
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 24px);
+  background: #111e2d;
+}
+header,
+.actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+h2 {
+  font-size: 24px;
+  margin: 8px 0;
+}
+h3 {
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+p,
+small {
+  line-height: 1.6;
+}
+.eyebrow,
+.note,
+small {
+  color: #afc5d8;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+button,
+select {
+  border: 1px solid #527188;
+  background: #1a3346;
+  color: #e4f2fb;
+  padding: 9px 12px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+button:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid #6ce5c0;
+  outline-offset: 3px;
+}
+details,
+article {
+  border: 1px solid #30475b;
+  border-radius: 8px;
+  padding: 14px;
+  margin: 14px 0;
+}
+summary {
+  cursor: pointer;
+  line-height: 1.6;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.metrics > div {
+  background: #192c3d;
+  padding: 12px;
+  border-radius: 7px;
+}
+.metrics strong {
+  display: block;
+  font-size: 24px;
+  color: #76dfc2;
+}
+.metrics span {
+  display: block;
+  font-size: 12px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  text-align: left;
+  padding: 11px;
+  border-bottom: 1px solid #30475b;
+  min-width: 95px;
+  font-size: 13px;
+}
+caption {
+  color: #bcd0df;
+  text-align: left;
+  caption-side: top;
+  padding: 10px 0;
+}
+small {
+  display: block;
+  font-size: 11px;
+}
+.saved-ticket,
+.historical-ticket {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 9px 0;
+}
+.saved-ticket strong {
+  font-variant-numeric: tabular-nums;
+}
+.ball {
+  padding: 5px 8px;
+  border: 1px solid #567086;
+  border-radius: 50%;
+}
+.ball.hit {
+  background: #14523f;
+  border-color: #76dfc2;
+  color: #b5ffe5;
+  font-weight: 700;
+}
+code {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #aac9dc;
+  margin: 8px 0;
+}
+label {
+  line-height: 2;
+}
+@media (max-width: 650px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  h2 {
+    font-size: 21px;
+  }
+  .saved-ticket {
+    align-items: flex-start;
+  }
+  .historical-ticket {
+    gap: 5px;
+  }
+  .ball {
+    padding: 4px 6px;
+  }
+}

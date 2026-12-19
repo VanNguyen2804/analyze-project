@@ -86,6 +86,7 @@
           </p>
         }
         <div class="cohorts">
+          @if (lab.hasMore) { <button (click)="showMore()" [disabled]="busy()">Show th?m</button> }
           @for (group of lab.groups; track group.cohort) {
             <article class="model-card" [class.recency-card]="group.model !== 'logistic'">
               <div class="model-topline">

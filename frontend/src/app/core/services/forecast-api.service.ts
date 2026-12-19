@@ -33,10 +33,10 @@ export class ForecastApiService {
   mutate(action: 'capture' | 'reconcile') {
     return this.http.post<ForecastMutationResult>(`${this.base}/api/forecasts/${action}`, {});
   }
-  labOverview(category: LotteryCategory, page: number) {
+  labOverview(category: LotteryCategory, page: number, count = 1) {
     return this.jobs.follow(
-      this.http.get<LabOverview | PageJob<LabOverview>>(`${this.base}/api/ai-lab`, {
-        params: { category, page, async: true },
+      this.http.get<LabOverview | PageJob<LabOverview>>(`${this.base}/api/ai-lab/incremental`, {
+        params: { category, page, count },
       }),
     );
   }

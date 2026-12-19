@@ -46,8 +46,13 @@ describe('AI lab', () => {
     fixture.destroy();
     http.verify({ ignoreCancelled: true });
   });
+  it('requests one more group only when asked', () => {
+    http.expectOne(base + '/incremental?category=MEGA&page=0&count=1').flush({...payload, hasMore: true});
+    fixture.componentInstance.showMore();
+    http.expectOne(base + '/incremental?category=MEGA&page=0&count=2').flush({...payload, hasMore: false});
+  });
   it('opens models by default and leaves upcoming predictions off the Lab page', () => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush({
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush({
       ...payload,
       rows: [],
       highlights: [
@@ -71,14 +76,14 @@ describe('AI lab', () => {
     expect(fixture.nativeElement.querySelector('app-lab-highlights')).toBeNull();
   });
   it('loads read-only data and cancels category requests', () => {
-    const old = http.expectOne(`${base}?category=MEGA&page=0&async=true`);
+    const old = http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`);
     fixture.componentInstance.select('POWER');
     expect(old.cancelled).toBeTrue();
-    http.expectOne(`${base}?category=POWER&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=POWER&page=0&count=1`).flush(payload);
     http.expectNone(`${base}/run?async=true`);
   });
   it('labels the no-feedback control and shows paired probability evidence', () => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush({
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush({
       ...payload,
       groups: [
         {
@@ -125,17 +130,17 @@ describe('AI lab', () => {
     ).toBeFalse();
   });
   it('prevents duplicate submissions and refreshes after a run', () => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     fixture.componentInstance.run();
     fixture.componentInstance.run();
     const run = http.expectOne(`${base}/run?async=true`);
     expect(run.request.method).toBe('POST');
     run.flush({ status: 'COMPLETED' });
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     expect(fixture.componentInstance.mutating()).toBeFalse();
   });
   it('shows actual matching numbers and keeps unmeasured values empty', () => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush({
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush({
       ...payload,
       totalRows: 1,
       rows: [
@@ -154,29 +159,29 @@ describe('AI lab', () => {
     expect(fixture.componentInstance.percent(null)).toBe('Chưa có');
   });
   it('refreshes every minute without creating tickets on GET', fakeAsync(() => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     fixture.destroy();
     fixture = TestBed.createComponent(AiLabComponent);
     fixture.detectChanges();
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     tick(60000);
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     http.expectNone(`${base}/run?async=true`);
     expect(fixture.componentInstance.data()).toEqual(payload);
     fixture.destroy();
   }));
   it('pauses polling while hidden and times out stalled reads without discarding the displayed data', fakeAsync(() => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     fixture.destroy();
     const hidden = spyOnProperty(document, 'hidden', 'get').and.returnValue(true);
     fixture = TestBed.createComponent(AiLabComponent);
     fixture.detectChanges();
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush(payload);
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush(payload);
     tick(60000);
-    http.expectNone(`${base}?category=MEGA&page=0&async=true`);
+    http.expectNone(`${base}/incremental?category=MEGA&page=0&count=1`);
     hidden.and.returnValue(false);
     tick(60000);
-    const stalled = http.expectOne(`${base}?category=MEGA&page=0&async=true`);
+    const stalled = http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`);
     tick(180001);
     expect(stalled.cancelled).toBeTrue();
     expect(fixture.componentInstance.busy()).toBeFalse();
@@ -186,7 +191,7 @@ describe('AI lab', () => {
     fixture.destroy();
   }));
   it('shows an observed two-match stage without promoting it to a validated model', () => {
-    http.expectOne(`${base}?category=MEGA&page=0&async=true`).flush({
+    http.expectOne(`${base}/incremental?category=MEGA&page=0&count=1`).flush({
       ...payload,
       groups: [
         {

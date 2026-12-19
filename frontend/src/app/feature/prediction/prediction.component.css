@@ -158,7 +158,7 @@ h2 {
 }
 .rates {
   gap: 9px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
 }
 .rate {
   min-width: 90px;

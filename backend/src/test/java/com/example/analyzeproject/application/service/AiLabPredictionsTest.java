@@ -11,6 +11,17 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class AiLabPredictionsTest {
+    @Test void measuresHighMatchesPerTicketRatherThanUnionAcrossTickets() {
+        var rows=new ArrayList<>(batch("logistic_hybrid",target,"current"));
+        rows.addAll(batch("logistic_hybrid","2026-11-01","v1",3,3,3,3,3));
+        rows.addAll(batch("logistic_hybrid","2026-11-04","v1",5,4,0,0,0));
+        var stats=performance(AiLabPredictions.project(rows,target).get(0));
+        assertEquals(2,stats.get("evaluatedDraws"));
+        assertEquals(1L,level(stats,5).get("drawHits"));
+        assertEquals(1L,level(stats,4).get("drawHits"));
+        assertEquals(50.0,level(stats,4).get("drawPercent"));
+        assertEquals(2L,level(stats,3).get("drawHits"));
+    }
     private final String target="2026-11-13";
 
     @Test void replacementUsesFrozenScoresAndKeepsHigherRankedTicketNumbers() {
