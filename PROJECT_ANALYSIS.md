@@ -1,5 +1,9 @@
 # Hiện trạng và hướng phát triển dự án
 
+## Chỉ số 1/19 trên trang Dự đoán — 12/12/2026
+
+Đối chiếu snapshot AI Lab MEGA đã tải từ Render ngày 12/12 với phép tính trong `AiLabPredictions`: `1/19` là số kỳ vé tại vị trí dãy 1 của Recency khớp ít nhất ba số đến 10/12. Cùng 19 kỳ đó, cả nhóm năm dãy Recency có 4/19 kỳ đạt ngưỡng, với sáu vé đạt ngưỡng trên bốn kỳ. Khi tính thêm kỳ 11/12, tỷ lệ tương ứng là 1/20 và 4/20. Trang Dự đoán đã bổ sung chữ `Riêng vị trí dãy` cạnh chỉ số chi tiết. Endpoint dự đoán hiện trả HTTP 502 lúc kiểm tra trực tiếp, nên đối chiếu này dựa trên snapshot toàn bộ 740 bản ghi MEGA đã tải trước đó trong ngày.
+
 ## AI Lab: dừng chốt Logistic và Tổng hợp — 12/12/2026
 
 Theo yêu cầu người dùng, danh sách mô hình tạo vé mới của AI Lab chỉ còn Recency và tần suất làm trơn. Các nhóm Logistic và Tổng hợp đã lưu tiếp tục tồn tại để đọc và đối soát lịch sử. Trang Dự đoán chỉ hiển thị hai nhóm còn hoạt động cho kỳ tới. Bản triển khai Render chưa được cập nhật trong phiên này.
@@ -529,3 +533,6 @@ Trang gốc `/` dùng welcome component nhẹ, không chuyển thẳng sang dự
 ## Tách hosting Render — 08/11/2026
 
 `render.yaml` giữ Web Service analyze-project làm API và thêm analyze-frontend Static Site. Backend mặc định loại static assets, chỉ bật SPA khi app.frontend.enabled=true; Maven profile bundle-frontend là tùy chọn chủ động, không còn kích hoạt tự động theo file frontend. CORS tập trung theo APP_CORS_ALLOWED_ORIGINS, bỏ wildcard tại controller. Frontend đọc public assets/app-config.js trước bootstrap; build:render kiểm tra API_BASE_URL và sinh config sau build. API timeout 180 giây, không tự retry. CI kiểm tra hai artifact độc lập thay vì Angular trong JAR. Database, lịch scheduler và thuật toán giữ nguyên; backend Free ngủ thì scheduler không chạy. Hướng dẫn chuyển đổi/rollback tại backend/docs/RENDER_SPLIT_DEPLOYMENT.md.
+# Gợi ý thay thử số trên trang Dự đoán — 12/12/2026
+
+Mỗi dãy AI Lab có thể hiển thị một số thay thử bên phải dãy. Gợi ý lấy từ bảng điểm xếp hạng của chính snapshot AI Lab đã chốt trước kỳ đích; bảng điểm này được tính bằng dữ liệu kết quả qua kỳ gần nhất trước lúc dự đoán. Giữ các số có hạng cao hơn, chỉ đề nghị thay số trong vé có hạng thấp nhất bằng số ngoài vé có hạng cao nhất khi điểm số ngoài vé thực sự cao hơn. Kiểm tra ranking đủ miền số, điểm hữu hạn và vé hợp lệ; snapshot cũ thiếu bảng điểm thì không gợi ý. Đây là điểm nội bộ chưa hiệu chuẩn thành xác suất trúng. Vé dự đoán gốc và dữ liệu đã lưu không bị sửa.

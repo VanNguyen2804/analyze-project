@@ -1,0 +1,13 @@
+{
+  "name": "analyze-project",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-13",
+  "observability": { "enabled": true },
+  "vars": { "API_ORIGIN": "https://analyze-project.onrender.com" },
+  "assets": {
+    "directory": "./frontend/dist/analyzeproject",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  }
+}

@@ -44,8 +44,13 @@ public class AiLabService {
             Map<Object,Map<String,Object>> latest=new HashMap<>();view.settlements().forEach(e->latest.put(e.get("forecastId"),e));
             var eligible=view.forecasts().stream().filter(AiLabReadView.Snapshot::prospective).map(AiLabReadView.Snapshot::data).toList();
             var groups=evaluateEligible(eligible,view.settlements());
-            var rows=forecasts.stream().map(f->map("id",f.get("id"),"slot",f.get("slot"),"model",f.get("labModel"),"targetDate",f.get("targetDate"),"numbers",f.get("numbers"),
-                    "createdAt",f.get("createdAt"),"modelVersion",f.get("modelVersion"),"cohort",cohortKey(f),"historyHash",f.get("historyHash"),"experimentPolicy",f.get("configuration") instanceof Map<?,?> c?c.get("concentrationPolicy"):null,"feedback",feedbackSummary(f),"settlement",latest.get(f.get("id")))).toList();
+            String upcoming=ForecastProtocol.target(category,clock.instant()).toString();
+            var rows=forecasts.stream().map(f->{
+                var row=map("id",f.get("id"),"slot",f.get("slot"),"model",f.get("labModel"),"targetDate",f.get("targetDate"),"numbers",f.get("numbers"),
+                        "createdAt",f.get("createdAt"),"modelVersion",f.get("modelVersion"),"cohort",cohortKey(f),"historyHash",f.get("historyHash"),"experimentPolicy",f.get("configuration") instanceof Map<?,?> c?c.get("concentrationPolicy"):null,"feedback",feedbackSummary(f),"settlement",latest.get(f.get("id")));
+                if(upcoming.equals(f.get("targetDate"))) row.put("replacementSuggestion",AiLabPredictions.replacement(f,"POWER".equals(category)?55:45));
+                return row;
+            }).toList();
             // Retain only the rendered rows/statistics, never full configurations or probability matrices.
             Set<Object> validIds=eligible.stream().map(f->f.get("id")).collect(java.util.stream.Collectors.toSet());
             var eligibleRows=rows.stream().filter(f->validIds.contains(f.get("id"))).toList();

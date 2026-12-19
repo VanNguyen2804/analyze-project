@@ -67,6 +67,34 @@ describe('AI Lab prediction page', () => {
   const endpoint = (category: string) =>
     `${environment.apiUrl || ''}/api/ai-lab/predictions?category=${category}&async=true`;
 
+  it('shows the frozen model ranking behind a suggested replacement', fakeAsync(() => {
+    const fixture = TestBed.createComponent(PredictionComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    tick(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Đang tải các dãy dự đoán');
+    expect(fixture.nativeElement.textContent).not.toContain('Chưa có dãy AI Lab cho kỳ tới');
+    const model = group('recency', 20, 1, 5);
+    model.tickets[0].replacementSuggestion = {
+      remove: 43,
+      add: 1,
+      removeRank: 20,
+      addRank: 2,
+      scoreType: 'uncalibrated_model_score',
+      trainingThrough: '2099-11-11',
+    };
+    http.expectOne(endpoint('MEGA')).flush(response([model]));
+    fixture.detectChanges();
+    const suggestion = fixture.nativeElement.querySelector('.replacement-suggestion');
+    expect(suggestion.textContent).toContain('43 → 01');
+    expect(suggestion.textContent).toContain('hạng 2');
+    expect(suggestion.textContent).toContain('hạng 20');
+    expect(suggestion.textContent).toContain('không phải xác suất trúng');
+    http.expectOne((req) => req.url.endsWith('/api/ai-lab/experiments')).flush([]);
+    fixture.destroy();
+    http.verify();
+  }));
   it('shows ranked Lab models with three rates and denominators, without requesting legacy algorithms', fakeAsync(() => {
     const fixture = TestBed.createComponent(PredictionComponent);
     const http = TestBed.inject(HttpTestingController);
@@ -83,9 +111,14 @@ describe('AI Lab prediction page', () => {
       );
     fixture.detectChanges();
     const cards = fixture.nativeElement.querySelectorAll('.model-card');
+    const [selectedCategory, otherCategory] =
+      fixture.nativeElement.querySelectorAll('.category-switch button');
+    expect(getComputedStyle(selectedCategory).backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(getComputedStyle(selectedCategory).color).toBe('rgb(38, 55, 133)');
+    expect(getComputedStyle(otherCategory).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(otherCategory).color).toBe('rgb(255, 255, 255)');
     expect(cards.length).toBe(1);
-    expect(fixture.nativeElement.querySelector('app-experimental-tickets')).toBeNull();
-    http.expectNone((req) => req.url.endsWith('/api/ai-lab/experiments'));
+    expect(fixture.nativeElement.querySelector('app-experimental-tickets')).not.toBeNull();
     expect(cards[0].textContent).toContain('28.6%');
     expect(cards[0].textContent).toContain('2/7');
     expect(cards[0].querySelectorAll('.rate').length).toBe(3);
@@ -128,6 +161,7 @@ describe('AI Lab prediction page', () => {
     fixture.detectChanges();
     const firstCard = fixture.nativeElement.querySelector('.model-card');
     expect(firstCard.querySelectorAll('.ticket').length).toBe(1);
+    expect(firstCard.querySelector('.priority-stat').textContent).toContain('Riêng vị trí dãy 3');
     fixture.nativeElement.querySelector('.history-trigger').click();
     fixture.detectChanges();
     const dialog: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');

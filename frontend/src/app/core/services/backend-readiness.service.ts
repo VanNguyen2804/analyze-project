@@ -38,14 +38,16 @@ export class BackendReadinessService {
             if (value.status !== 'UP') throw new Error('Máy chủ chưa sẵn sàng.');
           }),
           retry({
-            count: 35,
+            count: 6,
             delay: (error, attempt) =>
               error instanceof HttpErrorResponse &&
               error.status >= 400 &&
               error.status < 500 &&
               error.status !== 429
                 ? throwError(() => error)
-                : timer(Math.min(attempt * 1000, 5000)),
+                : error instanceof HttpErrorResponse && error.status === 429
+                  ? throwError(() => error)
+                  : timer(Math.min(2 ** (attempt - 1) * 1000, 30_000)),
           }),
           timeout(180_000),
           tap(() => (this.healthyUntil = Date.now() + 60_000)),

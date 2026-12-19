@@ -7,6 +7,32 @@ import static com.example.analyzeproject.application.service.ForecastProtocol.ma
 final class AiLabPredictions {
     private AiLabPredictions() {}
 
+    /** Suggest a single optional swap from the same frozen, pre-draw model ranking as the ticket. */
+    static Map<String,Object> replacement(Map<String,Object> snapshot,int max) {
+        if(!(snapshot.get("explanation") instanceof Map<?,?> explanation)
+                || !(explanation.get("ranking") instanceof List<?> ranking)
+                || !(explanation.get("details") instanceof List<?> details)
+                || !(snapshot.get("numbers") instanceof List<?> numbers)
+                || ranking.size()!=max || details.size()!=max || numbers.size()!=6) return null;
+        Set<Integer> seen=new HashSet<>(), chosen=new HashSet<>();
+        for(var value:ranking) if(!(value instanceof Integer n)||n<1||n>max||!seen.add(n))return null;
+        for(var value:numbers) if(!(value instanceof Integer n)||n<1||n>max||!chosen.add(n))return null;
+        if(chosen.size()!=6)return null;
+        Map<Integer,Double> scores=new HashMap<>();
+        for(var value:details) {
+            if(!(value instanceof Map<?,?> detail)||!(detail.get("number") instanceof Integer n)
+                    || !(detail.get("score") instanceof Number score)||n<1||n>max
+                    || !Double.isFinite(score.doubleValue())||scores.putIfAbsent(n,score.doubleValue())!=null)return null;
+        }
+        if(scores.size()!=max)return null;
+        int remove=chosen.stream().max(Comparator.comparingInt(ranking::indexOf)).orElseThrow();
+        int add=ranking.stream().map(n->(Integer)n).filter(n->!chosen.contains(n)).findFirst().orElseThrow();
+        int removeRank=ranking.indexOf(remove)+1,addRank=ranking.indexOf(add)+1;
+        if(addRank>=removeRank||scores.get(add)<=scores.get(remove))return null;
+        return map("remove",remove,"add",add,"removeRank",removeRank,"addRank",addRank,
+                "scoreType",explanation.get("scoreType"),"trainingThrough",snapshot.get("trainingThrough"));
+    }
+
     static List<Map<String,Object>> project(List<Map<String,Object>> rows,String target) {
         Map<List<Object>,List<Map<String,Object>>> batches=new LinkedHashMap<>();
         for(var row:rows) batches.computeIfAbsent(List.of(row.get("model"),row.get("targetDate")),k->new ArrayList<>()).add(row);

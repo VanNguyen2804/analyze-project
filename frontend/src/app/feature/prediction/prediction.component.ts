@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { ExperimentalTicketsComponent } from './experimental-tickets/experimental-tickets.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, Subject, catchError, exhaustMap, filter, merge, switchMap, tap, timer } from 'rxjs';
 import { CategoryService } from '../../core/services/category.service';
@@ -22,7 +23,7 @@ import {
 @Component({
   selector: 'app-prediction',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink, ExperimentalTicketsComponent],
   templateUrl: './prediction.component.html',
   styleUrl: './prediction.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,7 +36,7 @@ export class PredictionComponent {
   private readonly response = signal<LabPredictions | null>(null);
   private readonly now = signal(Date.now());
   readonly category = this.categories.category;
-  readonly loading = signal(false);
+  readonly loading = signal(true);
   readonly error = signal('');
   readonly selectedPriority = signal<LabTicketPriority | null>(null);
   readonly selectedModel = signal('');
@@ -70,9 +71,13 @@ export class PredictionComponent {
         group.targetDate === this.view()?.targetDate &&
         Date.parse(`${group.targetDate}T18:00:00+07:00`) > this.now(),
     );
-    return groups.sort((a, b) => Number(this.isFeatured(b.model)) - Number(this.isFeatured(a.model)));
+    return groups.sort(
+      (a, b) => Number(this.isFeatured(b.model)) - Number(this.isFeatured(a.model)),
+    );
   });
-  readonly featuredModel = computed(() => this.groups().find((group) => this.isFeatured(group.model))?.model);
+  readonly featuredModel = computed(
+    () => this.groups().find((group) => this.isFeatured(group.model))?.model,
+  );
   readonly ticketCount = computed(() =>
     this.groups().reduce((sum, group) => sum + group.tickets.length, 0),
   );
@@ -81,6 +86,7 @@ export class PredictionComponent {
     toObservable(this.category)
       .pipe(
         tap(() => {
+          this.loading.set(true);
           this.response.set(null);
           this.expandedGroup.set(null);
           this.error.set('');
@@ -92,6 +98,7 @@ export class PredictionComponent {
             tap(() => this.now.set(Date.now())),
             exhaustMap(() => {
               this.loading.set(true);
+              this.error.set('');
               return this.api.labPredictions(category).pipe(
                 tap((value) => {
                   if (value.category !== category) throw new Error('Loại xổ số không khớp.');

@@ -27,7 +27,7 @@ export class ExperimentalTicketsComponent {
   readonly featuredModel = input<string>();
   readonly predictions = input<LabPredictionGroup[]>([]);
   readonly rows = signal<LabTicket[]>([]);
-  readonly loading = signal(false);
+  readonly loading = signal(true);
   readonly error = signal('');
   private readonly api = inject(ForecastApiService);
   private readonly destroy = inject(DestroyRef);
@@ -56,6 +56,7 @@ export class ExperimentalTicketsComponent {
     toObservable(this.category)
       .pipe(
         tap(() => {
+          this.loading.set(true);
           this.rows.set([]);
           this.error.set('');
         }),
@@ -64,6 +65,7 @@ export class ExperimentalTicketsComponent {
             filter((tick) => tick === 0 || !document.hidden),
             switchMap(() => {
               this.loading.set(true);
+              this.error.set('');
               return this.api.labExperiments(category as LotteryCategory).pipe(
                 tap((rows) => {
                   this.rows.set(rows);

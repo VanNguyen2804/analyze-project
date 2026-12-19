@@ -17,6 +17,9 @@ describe('Experimental prediction tickets', () => {
     const fixture = TestBed.createComponent(ExperimentalTicketsComponent);
     fixture.detectChanges();
     tick(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Đang tải vé thử nghiệm');
+    expect(fixture.nativeElement.textContent).not.toContain('Chưa có bộ vé');
     mega.next([
       {
         id: 'saved',
@@ -31,7 +34,7 @@ describe('Experimental prediction tickets', () => {
     expect(fixture.nativeElement.querySelector('.experiment')).toBeTruthy();
     expect(fixture.nativeElement.querySelectorAll('.numbers span').length).toBe(6);
     expect(fixture.nativeElement.querySelector('summary').textContent).toContain('Vé thử nghiệm');
-    expect(fixture.nativeElement.querySelector('details').open).toBeFalse();
+    expect(fixture.nativeElement.querySelector('details').open).toBeTrue();
     expect(fixture.nativeElement.textContent).toContain('Chưa có thống kê đối soát');
     fixture.componentRef.setInput('predictions', [{
       model: 'logistic_concentrated', cohort: 'focused', targetDate: '2026-11-18',

@@ -71,6 +71,14 @@ export interface LabHistoricalHits {
   latestHitDate: string;
 }
 export interface LabTicket extends ForecastTicket {
+  replacementSuggestion?: {
+    remove: number;
+    add: number;
+    removeRank: number;
+    addRank: number;
+    scoreType: string;
+    trainingThrough: string;
+  } | null;
   experimentPolicy?: { topK: number; focusedTickets: number; overlapPenalty: number } | null;
   cohort?: string;
   modelVersion?: string;
@@ -106,7 +114,13 @@ export interface LabTicketPriority {
   slot: number;
   rank: number;
   performance: LabPredictionPerformance;
-  timeline: { targetDate: string; numbers: number[]; actualNumbers: number[]; matched: number; modelVersion: string }[];
+  timeline: {
+    targetDate: string;
+    numbers: number[];
+    actualNumbers: number[];
+    matched: number;
+    modelVersion: string;
+  }[];
 }
 export interface LabPredictionGroup {
   ticketPriorities?: LabTicketPriority[];

@@ -13,6 +13,25 @@ import static org.mockito.Mockito.*;
 class AiLabPredictionsTest {
     private final String target="2026-11-13";
 
+    @Test void replacementUsesFrozenScoresAndKeepsHigherRankedTicketNumbers() {
+        List<Integer> ranking=new ArrayList<>();
+        List<Map<String,Object>> details=new ArrayList<>();
+        for(int n=1;n<=45;n++) {
+            ranking.add(n);
+            details.add(map("number",n,"score",46.0-n));
+        }
+        var forecast=map("numbers",List.of(2,3,4,5,6,45),"trainingThrough","2026-11-11",
+                "explanation",map("ranking",ranking,"details",details,"scoreType","uncalibrated_model_score"));
+        var suggestion=AiLabPredictions.replacement(forecast,45);
+        assertEquals(45,suggestion.get("remove"));
+        assertEquals(1,suggestion.get("add"));
+        assertEquals(1,suggestion.get("addRank"));
+        assertEquals(45,suggestion.get("removeRank"));
+        assertEquals("2026-11-11",suggestion.get("trainingThrough"));
+        forecast.put("explanation",map("ranking",ranking,"details",List.of()));
+        assertNull(AiLabPredictions.replacement(forecast,45));
+    }
+
     private List<Map<String,Object>> batch(String model,String date,String cohort,int... hits) {
         List<Map<String,Object>> result=new ArrayList<>();
         for(int slot=0;slot<5;slot++) result.add(map("id",model+":"+date+":"+cohort+":"+slot,"model",model,"slot",slot,
@@ -33,6 +52,12 @@ class AiLabPredictionsTest {
         var events=new ArrayList<Map<String,Object>>();
         for(var row:rows) {
             var forecast=new LinkedHashMap<>(row);forecast.put("labModel",row.get("model"));forecast.put("category","MEGA");forecast.put("createdAt","2026-11-10T10:00:00Z");
+            if(target.equals(row.get("targetDate"))) {
+                var ranking=new ArrayList<Integer>();var details=new ArrayList<Map<String,Object>>();
+                for(int n=1;n<=45;n++){ranking.add(n);details.add(map("number",n,"score",46.0-n));}
+                forecast.put("explanation",map("ranking",ranking,"details",details,"scoreType","uncalibrated_model_score"));
+                forecast.put("trainingThrough","2026-11-11");
+            }
             snapshots.add(new AiLabReadView.Snapshot(forecast,true));
             if(row.get("settlement") instanceof Map<?,?> event) {
                 var settlement=new LinkedHashMap<String,Object>();event.forEach((key,value)->settlement.put((String)key,value));
@@ -51,6 +76,8 @@ class AiLabPredictionsTest {
         assertEquals(target,result.get("targetDate"));
         var groups=(List<?>)result.get("groups");assertEquals(1,groups.size());
         assertEquals(1,((Map<?,?>)((Map<?,?>)groups.get(0)).get("performance")).get("evaluatedDraws"));
+        var tickets=(List<?>)((Map<?,?>)groups.get(0)).get("tickets");
+        assertNotNull(((Map<?,?>)tickets.get(0)).get("replacementSuggestion"));
         verify(store).readOverview("MEGA");verifyNoMoreInteractions(store);verifyNoInteractions(draws);
     }
 

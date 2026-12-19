@@ -23,6 +23,11 @@
     </div>
   </header>
 
+  <app-experimental-tickets
+    [category]="category()"
+    [featuredModel]="featuredModel()"
+    [predictions]="view()?.groups ?? []"
+  />
 
   <div class="toolbar">
     <span>{{ groups().length }} thuật toán · {{ ticketCount() }} dãy</span>
@@ -37,13 +42,13 @@
     <summary>Cách đọc chỉ số và thứ hạng</summary>
     <p>
       @if (featuredModel()) {
-        Bộ tổng hợp kết hợp thứ hạng Logistic, tần suất suy giảm và tần suất làm trơn để ghép năm vé.
-        Bộ này được đối soát riêng; chưa có bằng chứng tăng tỷ lệ trúng.
+        Bộ tổng hợp kết hợp thứ hạng Logistic, tần suất suy giảm và tần suất làm trơn để ghép năm
+        vé. Bộ này được đối soát riêng; chưa có bằng chứng tăng tỷ lệ trúng.
       }
-      Thuật toán từng khớp ≥3 số dù chỉ một kỳ được xếp trước nhóm chưa trúng.
-      Trong nhóm đã trúng, ưu tiên khớp ít nhất 2 kỳ, sau đó dùng điểm tỷ lệ điều chỉnh theo
-      cỡ mẫu (cận dưới Wilson 95%). Khi bằng điểm, ưu tiên số kỳ khớp ≥3 nhiều hơn. Mẫu 1/1 được xếp
-      sau nhóm đã khớp lặp lại. Điểm xếp hạng không phải xác suất trúng. Tỷ lệ tính theo
+      Thuật toán từng khớp ≥3 số dù chỉ một kỳ được xếp trước nhóm chưa trúng. Trong nhóm đã trúng,
+      ưu tiên khớp ít nhất 2 kỳ, sau đó dùng điểm tỷ lệ điều chỉnh theo cỡ mẫu (cận dưới Wilson
+      95%). Khi bằng điểm, ưu tiên số kỳ khớp ≥3 nhiều hơn. Mẫu 1/1 được xếp sau nhóm đã khớp lặp
+      lại. Điểm xếp hạng không phải xác suất trúng. Tỷ lệ tính theo
       <strong>kỳ có ít nhất một trong 5 vé khớp từ 3, 2 hoặc 1 số</strong>, trên toàn bộ kỳ đã đối
       soát của thuật toán, gồm các phiên bản lịch sử. Các mức có tính lũy kế; kỳ khớp 3 số cũng được
       tính ở mức ≥2 và ≥1. Đây là thành tích đã ghi nhận, không phải xác suất trúng kỳ tới.
@@ -56,7 +61,7 @@
   @if (copyMessage()) {
     <div class="notice" role="status">{{ copyMessage() }}</div>
   }
-  @if (loading() && !groups().length) {
+  @if (loading()) {
     <div class="empty" role="status">Đang tải các dãy dự đoán và tỷ lệ lịch sử…</div>
   } @else if (!groups().length && !error()) {
     <div class="empty" role="status">
@@ -66,11 +71,15 @@
   }
 
   <div class="model-list">
-    @for (group of groups(); track group.cohort; let index = $index) {
+    @for (group of loading() ? [] : groups(); track group.cohort; let index = $index) {
       @let groupKey = group.targetDate + ':' + group.cohort;
       @let expanded = expandedGroup() === groupKey;
       @let tickets = prioritizedTickets(group);
-      <article class="model-card" [class.first]="index === 0" [class.featured]="isFeatured(group.model)">
+      <article
+        class="model-card"
+        [class.first]="index === 0"
+        [class.featured]="isFeatured(group.model)"
+      >
         <header class="model-heading">
           <div class="model-title">
             <span class="rank">{{ index + 1 }}</span>
@@ -109,7 +118,11 @@
           }
         </p>
         <div class="tickets" [id]="'prediction-tickets-' + index">
-          @for (ticket of expanded ? tickets : tickets.slice(0, 1); track ticket.id; let ticketIndex = $index) {
+          @for (
+            ticket of expanded ? tickets : tickets.slice(0, 1);
+            track ticket.id;
+            let ticketIndex = $index
+          ) {
             <div class="ticket">
               @let priorityInfo = priority(group, ticket.id);
               <div class="ticket-label">
@@ -124,7 +137,10 @@
                 <p class="priority-reason">{{ priorityReason(priorityInfo) }}</p>
                 @if (level(priorityInfo.performance, 3); as hit) {
                   <p class="priority-stat">
-                    ≥3 số: {{ hit.drawHits }}/{{ priorityInfo.performance.evaluatedDraws }} kỳ ·
+                    Riêng vị trí dãy {{ priorityInfo.slot + 1 }} khớp ≥3 số: {{ hit.drawHits }}/{{
+                      priorityInfo.performance.evaluatedDraws
+                    }}
+                    kỳ ·
                     {{
                       hit.drawPercent === null
                         ? 'Chưa đo'
@@ -145,16 +161,40 @@
               } @else {
                 <p class="priority-reason">Chưa có dữ liệu ưu tiên từng dãy.</p>
               }
-              <div class="numbers" [attr.aria-label]="ticket.numbers.join(', ')">
-                @for (number of ticket.numbers; track number) {
-                  <span>{{ number | number: '2.0-0' }}</span>
+              <div class="ticket-numbers-and-suggestion">
+                <div class="numbers" [attr.aria-label]="ticket.numbers.join(', ')">
+                  @for (number of ticket.numbers; track number) {
+                    <span>{{ number | number: '2.0-0' }}</span>
+                  }
+                </div>
+                @if (ticket.replacementSuggestion; as suggestion) {
+                  <aside class="replacement-suggestion" aria-label="Gợi ý số thay thử">
+                    <strong
+                      >Thử thay {{ suggestion.remove | number: '2.0-0' }} →
+                      {{ suggestion.add | number: '2.0-0' }}</strong
+                    >
+                    <small>
+                      Giữ các số có điểm cao hơn. Trong bảng điểm AI Lab đã chốt trước kỳ này, số
+                      {{ suggestion.add | number: '2.0-0' }} hạng {{ suggestion.addRank }}, số
+                      {{ suggestion.remove | number: '2.0-0' }} hạng {{ suggestion.removeRank }}.
+                      Học đến {{ suggestion.trainingThrough | date: 'dd/MM/yyyy' }}. Điểm xếp hạng
+                      không phải xác suất trúng. Cách thay này chưa được đối chứng bằng kết quả các kỳ cũ.
+                    </small>
+                  </aside>
+                } @else {
+                  <aside class="replacement-suggestion unavailable">
+                    Kỳ này chưa có bảng điểm đủ để gợi ý thay thử.
+                  </aside>
                 }
               </div>
               <button
                 class="copy"
                 (click)="copyTicket(ticket.numbers)"
                 [attr.aria-label]="
-                  'Sao chép dãy ' + (priorityInfo ? priorityInfo.slot + 1 : ticketIndex + 1) + ' của ' + name(group.model)
+                  'Sao chép dãy ' +
+                  (priorityInfo ? priorityInfo.slot + 1 : ticketIndex + 1) +
+                  ' của ' +
+                  name(group.model)
                 "
               >
                 Sao chép
@@ -220,11 +260,10 @@
     </header>
     <p>{{ priorityReason(selected) }}</p>
     <p class="muted">
-      Lịch sử vị trí tạo dãy của thuật toán, có thể gồm phiên bản cũ, không phải lịch sử của đúng
-      6 số hiện tại. Trong cùng thuật toán, dãy từng khớp ≥3 số đứng trước dãy chưa trúng.
-      Trong nhóm đã trúng, ưu tiên khớp ít nhất 2 kỳ, rồi xét tỷ lệ điều
-      chỉnh cỡ mẫu (Wilson 95%); bằng điểm xét số kỳ khớp. Cùng thành tích giữ thứ tự vị trí. Đây
-      không phải xác suất trúng.
+      Lịch sử vị trí tạo dãy của thuật toán, có thể gồm phiên bản cũ, không phải lịch sử của đúng 6
+      số hiện tại. Trong cùng thuật toán, dãy từng khớp ≥3 số đứng trước dãy chưa trúng. Trong nhóm
+      đã trúng, ưu tiên khớp ít nhất 2 kỳ, rồi xét tỷ lệ điều chỉnh cỡ mẫu (Wilson 95%); bằng điểm
+      xét số kỳ khớp. Cùng thành tích giữ thứ tự vị trí. Đây không phải xác suất trúng.
     </p>
     @if (selected.timeline.length) {
       <div class="history-table-scroll">

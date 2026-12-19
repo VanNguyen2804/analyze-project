@@ -54,4 +54,26 @@ describe('Backend cold start', () => {
     expect(request.cancelled).toBeTrue();
     expect(TestBed.inject(BackendReadinessService).waiting()).toBeFalse();
   });
+  it('stops immediately when the backend explicitly returns 429', fakeAsync(() => {
+    let status = 0;
+    TestBed.inject(BackendReadinessService).ready().subscribe({
+      error: (error) => (status = error.status),
+    });
+    http.expectOne(health).flush({}, { status: 429, statusText: 'Too Many Requests' });
+    tick(90_000);
+    expect(status).toBe(429);
+    http.expectNone(health);
+    expect(TestBed.inject(BackendReadinessService).waiting()).toBeFalse();
+  }));
+  it('caps repeated unavailable health checks while allowing a cold start', fakeAsync(() => {
+    let failed = false;
+    TestBed.inject(BackendReadinessService).ready().subscribe({ error: () => (failed = true) });
+    for (const delay of [1_000, 2_000, 4_000, 8_000, 16_000, 30_000]) {
+      http.expectOne(health).flush({}, { status: 503, statusText: 'Starting' });
+      tick(delay);
+    }
+    http.expectOne(health).flush({}, { status: 503, statusText: 'Starting' });
+    expect(failed).toBeTrue();
+    http.expectNone(health);
+  }));
 });

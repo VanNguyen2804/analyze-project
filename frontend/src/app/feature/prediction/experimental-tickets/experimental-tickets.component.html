@@ -1,4 +1,4 @@
-<details class="experiment" aria-label="Vé thử nghiệm ghép tập trung" [attr.aria-busy]="loading()">
+<details class="experiment" aria-label="Vé thử nghiệm ghép tập trung" [attr.aria-busy]="loading()" open>
   <summary>
     <strong>Vé thử nghiệm</strong> · {{ category() }} · {{ ticketCount() }} dãy đã chốt
   </summary>
@@ -9,12 +9,12 @@
   @if (error()) {
     <p role="status">{{ error() }}</p>
   }
-  @if (loading() && !ticketCount()) {
+  @if (loading()) {
     <p role="status">Đang tải vé thử nghiệm…</p>
   } @else if (!ticketCount() && !error()) {
     <p class="empty">Chưa có bộ vé thử nghiệm đã chốt cho kỳ tới. Chờ AI Lab cập nhật.</p>
   }
-  @for (group of groups(); track group.key) {
+  @for (group of loading() ? [] : groups(); track group.key) {
     <section class="group">
       <h3>{{ name(group.model) }}</h3>
       @if (group.tickets[0].experimentPolicy; as policy) {
