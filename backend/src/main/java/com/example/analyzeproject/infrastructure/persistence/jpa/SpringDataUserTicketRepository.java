@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface SpringDataUserTicketRepository extends JpaRepository<UserTicketEntity, Long> {
     List<UserTicketEntity> findAllByOrderByCheckedAtDesc();
+    List<UserTicketEntity> findByCategoryAndDrawDateOrderByCheckedAtDesc(String category, String drawDate);
 }

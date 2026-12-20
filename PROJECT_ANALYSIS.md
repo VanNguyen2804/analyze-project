@@ -1,5 +1,9 @@
 # Hiện trạng và hướng phát triển dự án
 
+## Báo cáo kỳ quay: giới hạn dữ liệu đọc theo loại — 20/12/2026
+
+`GET /api/analyze/draw-report` trước đây đọc toàn bộ `forecast_snapshots`, `ai_lab_snapshots` và vé người dùng rồi mới lọc category/ngày trong Java. Báo cáo hiện yêu cầu hai kho trả snapshot theo tiền tố ID của MEGA/POWER và đọc vé theo category/ngày; migration V21 thêm index tương ứng. Vẫn giữ đầy đủ các kỳ trong category để tính đối soát và so sánh lịch sử. Báo cáo `SUCCESS` được cache trong tiến trình tối đa 30 giây với 32 khóa; mỗi request đọc revision PostgreSQL và đổi revision sẽ xóa cache. V22 bổ sung trigger revision cho snapshot dự đoán, đối soát, vé người dùng và workspace, bên cạnh trigger kết quả kỳ quay/AI Lab của V16. Trạng thái chờ/thiếu kết quả không được cache để không giữ dữ liệu cũ qua mốc công bố. Chưa có benchmark trên PostgreSQL production; kiểm thử PostgreSQL tùy chọn không chạy trong môi trường không có `WORKSPACE_TEST_JDBC`. Render từng trả 503 `hibernate-wake-error` cho cả health check và báo cáo, là lỗi dịch vụ chưa sẵn sàng, không được xem là đã giải quyết bởi tối ưu truy vấn này.
+
 ## Chỉ số 1/19 trên trang Dự đoán — 12/12/2026
 
 Đối chiếu snapshot AI Lab MEGA đã tải từ Render ngày 12/12 với phép tính trong `AiLabPredictions`: `1/19` là số kỳ vé tại vị trí dãy 1 của Recency khớp ít nhất ba số đến 10/12. Cùng 19 kỳ đó, cả nhóm năm dãy Recency có 4/19 kỳ đạt ngưỡng, với sáu vé đạt ngưỡng trên bốn kỳ. Khi tính thêm kỳ 11/12, tỷ lệ tương ứng là 1/20 và 4/20. Trang Dự đoán đã bổ sung chữ `Riêng vị trí dãy` cạnh chỉ số chi tiết. Endpoint dự đoán hiện trả HTTP 502 lúc kiểm tra trực tiếp, nên đối chiếu này dựa trên snapshot toàn bộ 740 bản ghi MEGA đã tải trước đó trong ngày.

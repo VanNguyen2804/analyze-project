@@ -3,6 +3,7 @@ package com.example.analyzeproject.infrastructure.config;
 import com.example.analyzeproject.application.port.out.*;
 import com.example.analyzeproject.application.service.*;
 import com.example.analyzeproject.infrastructure.persistence.TransactionalDrawAnalysisService;
+import com.example.analyzeproject.infrastructure.persistence.DrawReportCache;
 import com.example.analyzeproject.infrastructure.persistence.TransactionalLotteryResultImporter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -79,8 +80,9 @@ public class ApplicationConfig {
     }
 
     @Bean DrawAnalysisService drawAnalysisService(LotteryNumberRepository draws, UserTicketRepository users,
-            ForecastStore forecasts, AiLabStore lab, WorkspaceStore workspace, Clock clock) {
-        return new TransactionalDrawAnalysisService(draws, users, forecasts, lab, workspace, clock);
+            ForecastStore forecasts, AiLabStore lab, WorkspaceStore workspace, Clock clock, JdbcTemplate jdbc) {
+        return new TransactionalDrawAnalysisService(draws, users, forecasts, lab, workspace, clock,
+                new DrawReportCache(() -> jdbc.queryForObject("SELECT revision FROM page_job_revision WHERE id=1", Long.class)));
     }
 
     @Bean LotteryResultImporter lotteryResultImporter(LotteryNumberRepository draws, JdbcTemplate jdbc) {

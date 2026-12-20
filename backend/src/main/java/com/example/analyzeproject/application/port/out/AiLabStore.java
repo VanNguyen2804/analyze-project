@@ -20,6 +20,9 @@ public interface AiLabStore {
         return com.example.analyzeproject.application.dto.AiLabReadView.fromLedger(ledger(),category);
     }
     List<Map<String,Object>> snapshots();
+    default List<Map<String,Object>> snapshotsForCategory(String category) {
+        return snapshots().stream().filter(f -> category.equals(f.get("category"))).toList();
+    }
     default List<Map<String,Object>> snapshotsForTarget(String category,String target) {
         return snapshots().stream().filter(f->category.equals(f.get("category"))&&target.equals(f.get("targetDate"))).toList();
     }

@@ -8,6 +8,9 @@ import java.util.function.Supplier;
 
 public interface ForecastStore {
     List<Map<String,Object>> forecasts();
+    default List<Map<String,Object>> forecastsForCategory(String category) {
+        return forecasts().stream().filter(f -> category.equals(f.get("category"))).toList();
+    }
     List<Map<String,Object>> settlements();
     Map<String,Object> readLedger();
     Map<String,Object> capture(Map<String,Object> forecast);

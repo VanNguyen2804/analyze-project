@@ -23,6 +23,10 @@ public class JdbcAiLabStore implements AiLabStore {
     private String encode(Object value) { try { return json.writeValueAsString(value); } catch(Exception e) { throw new IllegalStateException(e); } }
     private Map<String,Object> decode(String value) { try { return json.readValue(value,new TypeReference<>() {}); } catch(Exception e) { throw new IllegalStateException(e); } }
     public List<Map<String,Object>> snapshots() { return jdbc.query("SELECT snapshot_json FROM ai_lab_snapshots ORDER BY id",(r,i)->decode(r.getString(1))); }
+    @Override public List<Map<String,Object>> snapshotsForCategory(String category) {
+        if (!Set.of("MEGA", "POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
+        return jdbc.query("SELECT snapshot_json FROM ai_lab_snapshots WHERE id LIKE ? ORDER BY id", (r,i) -> decode(r.getString(1)), category + ":%");
+    }
     @Override public List<Map<String,Object>> snapshotsForTarget(String category,String target) {
         if(!Set.of("MEGA","POWER").contains(category))throw new IllegalArgumentException("Invalid category");
         java.time.LocalDate.parse(target);

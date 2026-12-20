@@ -42,7 +42,7 @@ public class DrawAnalysisService {
         if(now.isBefore(date.atTime(19,0).atZone(ForecastProtocol.ZONE).toInstant())) return empty(context,"PENDING","Chưa đến mốc tiếp nhận kết quả 19:00 giờ Việt Nam.");
         var actual=history.stream().filter(r->date.equals(r.getDrawDate())).findFirst().orElse(null);
         if(actual==null) return empty(context,raw.stream().anyMatch(r->date.equals(r.getDrawDate()))?"RESULT_UNAVAILABLE":"DRAW_NOT_FOUND","Chưa có kết quả hợp lệ cho kỳ đã chọn.");
-        var saved=forecasts.forecasts(); var labs=lab.snapshots();
+        var saved=forecasts.forecastsForCategory(category); var labs=lab.snapshotsForCategory(category);
         List<Evidence> evidence=new ArrayList<>();
         for(var f:saved) if(matches(f,category,date) && algorithm.equals(f.get("algorithm")) && validSnapshot(f)) evidence.add(evidence(f,"FORECAST",algorithm,string(f,"id"),null));
         for(var f:labs) if(matches(f,category,date) && algorithm.equals("lab-"+f.get("labModel")) && validSnapshot(f)) evidence.add(evidence(f,"AI_LAB",algorithm,string(f,"id"),null));
@@ -66,7 +66,7 @@ public class DrawAnalysisService {
                 .orElseThrow(()->new IllegalArgumentException("Bản dự đoán không thuộc loại/kỳ/thuật toán đang xem."));
         var details=selected==null?missingDetails(category):selected.numberDetails();
         List<String> warnings=new ArrayList<>(); List<TicketGroup> groups=new ArrayList<>();
-        var checked=users.findAllByOrderByCheckedAtDesc().stream().filter(t->category.equals(t.getCategory())&&date.toString().equals(t.getDrawDate())).toList();
+        var checked=users.findByCategoryAndDrawDate(category,date.toString());
         List<TicketResult> checkedResults=new ArrayList<>(); int invalid=0;
         for(var t:checked) {
             try { checkedResults.add(TicketAnalysis.evaluate(category,t.getNumbers(),actual.getNumbers(),actual.getSpecialNumber(),"checked:"+t.getId(),"CHECKED_AFTER_DRAW",null,"Vé đã dò #"+t.getId(),null,false)); }

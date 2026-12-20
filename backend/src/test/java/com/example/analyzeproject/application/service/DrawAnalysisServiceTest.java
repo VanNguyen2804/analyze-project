@@ -24,6 +24,10 @@ class DrawAnalysisServiceTest {
     @BeforeEach void setup() {
         when(draws.findByCategoryOrderByDrawDateDescCreatedAtDesc("POWER")).thenReturn(List.of(actual));
         when(workspace.history("POWER")).thenReturn(map("batches",List.of()));
+        when(forecasts.forecastsForCategory("POWER")).thenAnswer(i -> forecasts.forecasts());
+        when(lab.snapshotsForCategory("POWER")).thenAnswer(i -> lab.snapshots());
+        when(users.findByCategoryAndDrawDate("POWER", "2026-10-29")).thenAnswer(i ->
+                users.findAllByOrderByCheckedAtDesc().stream().filter(t -> "POWER".equals(t.getCategory()) && "2026-10-29".equals(t.getDrawDate())).toList());
     }
     @Test void pairedComparisonUsesFixedSlotSameHistoryAndBudgetForBothGames() {
         for(String category:List.of("POWER","MEGA")) {

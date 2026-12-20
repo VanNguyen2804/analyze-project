@@ -21,6 +21,10 @@ public class JdbcForecastStore implements ForecastStore {
     private String encode(Object value) { try { return json.writeValueAsString(value); } catch(Exception e) { throw new IllegalStateException(e); } }
     private Map<String,Object> decode(String value) { try { return json.readValue(value, new TypeReference<>() {}); } catch(Exception e) { throw new IllegalStateException(e); } }
     public List<Map<String,Object>> forecasts() { return jdbc.query("SELECT snapshot_json FROM forecast_snapshots ORDER BY id", (r,i) -> decode(r.getString(1))); }
+    @Override public List<Map<String,Object>> forecastsForCategory(String category) {
+        if (!Set.of("MEGA", "POWER").contains(category)) throw new IllegalArgumentException("Invalid category");
+        return jdbc.query("SELECT snapshot_json FROM forecast_snapshots WHERE id LIKE ? ORDER BY id", (r,i) -> decode(r.getString(1)), category + ":%");
+    }
     public List<Map<String,Object>> settlements() { return jdbc.query("SELECT settlement_json FROM forecast_settlements ORDER BY id", (r,i) -> decode(r.getString(1))); }
     @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
     public Map<String,Object> readLedger() {

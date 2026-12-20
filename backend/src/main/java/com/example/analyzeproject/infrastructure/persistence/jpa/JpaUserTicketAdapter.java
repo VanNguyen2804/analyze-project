@@ -16,4 +16,7 @@ public class JpaUserTicketAdapter implements UserTicketRepository {
     @Override public long count() { return repository.count(); }
     @Override public void deleteAll() { repository.deleteAll(); }
     @Override public List<UserTicket> findAllByOrderByCheckedAtDesc() { return repository.findAllByOrderByCheckedAtDesc() .stream().map(mapper::toDomain).toList(); }
+    @Override public List<UserTicket> findByCategoryAndDrawDate(String category, String drawDate) {
+        return repository.findByCategoryAndDrawDateOrderByCheckedAtDesc(category, drawDate).stream().map(mapper::toDomain).toList();
+    }
 }
