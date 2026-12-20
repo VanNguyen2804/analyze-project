@@ -7,10 +7,11 @@ import {
   signal,
 } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { ExperimentalTicketsComponent } from './experimental-tickets/experimental-tickets.component';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, Subject, catchError, exhaustMap, filter, merge, switchMap, tap, timer } from 'rxjs';
+import { EMPTY, Subject, TimeoutError, catchError, exhaustMap, merge, of, switchMap, tap } from 'rxjs';
 import { CategoryService } from '../../core/services/category.service';
 import { ForecastApiService } from '../../core/services/forecast-api.service';
 import {
@@ -33,6 +34,7 @@ export class PredictionComponent {
   private readonly api = inject(ForecastApiService);
   private readonly destroy = inject(DestroyRef);
   private readonly reload = new Subject<void>();
+  private retryTimeout?: ReturnType<typeof setTimeout>;
   private readonly response = signal<LabPredictions | null>(null);
   private readonly now = signal(Date.now());
   readonly category = this.categories.category;
@@ -83,9 +85,11 @@ export class PredictionComponent {
   );
 
   constructor() {
+    this.destroy.onDestroy(() => this.clearRetry());
     toObservable(this.category)
       .pipe(
         tap(() => {
+          this.clearRetry();
           this.loading.set(true);
           this.response.set(null);
           this.expandedGroup.set(null);
@@ -93,8 +97,7 @@ export class PredictionComponent {
           this.copyMessage.set('');
         }),
         switchMap((category) =>
-          merge(timer(0, 60_000), this.reload).pipe(
-            filter(() => !document.hidden),
+          merge(of(undefined), this.reload).pipe(
             tap(() => this.now.set(Date.now())),
             exhaustMap(() => {
               this.loading.set(true);
@@ -106,10 +109,17 @@ export class PredictionComponent {
                   this.now.set(Date.now());
                   this.error.set('');
                   this.loading.set(false);
+                  this.clearRetry();
                 }),
-                catchError(() => {
+                catchError((error: unknown) => {
                   this.loading.set(false);
-                  this.error.set('Chưa tải được dự đoán AI Lab. Hãy thử lại sau ít giây.');
+                  this.clearRetry();
+                  if (error instanceof HttpErrorResponse || error instanceof TimeoutError) {
+                    this.error.set('Chưa kết nối được máy chủ. Trang sẽ tự thử lại sau 30 giây.');
+                    this.retryTimeout = setTimeout(() => this.reload.next(), 30_000);
+                  } else {
+                    this.error.set('Chưa tải được dự đoán AI Lab. Hãy thử lại sau ít giây.');
+                  }
                   return EMPTY;
                 }),
               );
@@ -125,7 +135,12 @@ export class PredictionComponent {
     this.categories.setCategory(category);
   }
   refresh() {
+    this.clearRetry();
     this.reload.next();
+  }
+  private clearRetry() {
+    if (this.retryTimeout) clearTimeout(this.retryTimeout);
+    this.retryTimeout = undefined;
   }
   level(performance: LabPredictionPerformance, threshold: number) {
     return performance.levels.find((level) => level.threshold === threshold);

@@ -7,9 +7,9 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError, filter, switchMap, tap, timer } from 'rxjs';
+import { EMPTY, catchError, switchMap, tap } from 'rxjs';
 import { ForecastApiService } from '../../../core/services/forecast-api.service';
 import { LabPredictionGroup, LabTicket } from '../../../core/models/forecast.model';
 import { LotteryCategory } from '../../../core/models/lottery-category.model';
@@ -17,7 +17,7 @@ import { LotteryCategory } from '../../../core/models/lottery-category.model';
 @Component({
   selector: 'app-experimental-tickets',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, DecimalPipe],
   templateUrl: './experimental-tickets.component.html',
   styleUrl: './experimental-tickets.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,15 +43,29 @@ export class ExperimentalTicketsComponent {
       if (group) group.tickets.push(row);
       else groups.set(key, { key, model: row.model, date: row.targetDate, tickets: [row] });
     }
-    return [...groups.values()].map((group) => {
-      const performance = this.predictions().find(
-        (prediction) => prediction.model === group.model && prediction.targetDate === group.date
-          && prediction.cohort === group.tickets[0].cohort,
-      )?.performance;
-      return { ...group, performance, hit3: performance?.levels.find((level) => level.threshold === 3) };
-    });
+    return [...groups.values()]
+      .map((group) => {
+        const performance = this.predictions().find(
+          (prediction) =>
+            prediction.model === group.model &&
+            prediction.targetDate === group.date &&
+            prediction.cohort === group.tickets[0].cohort,
+        )?.performance;
+        return {
+          ...group,
+          performance,
+          hit3: performance?.levels.find((level) => level.threshold === 3),
+        };
+      })
+      .sort((a, b) => {
+        const aRate = a.performance?.evaluatedDraws ? (a.hit3?.drawPercent ?? -1) : -1;
+        const bRate = b.performance?.evaluatedDraws ? (b.hit3?.drawPercent ?? -1) : -1;
+        return bRate - aRate || a.key.localeCompare(b.key);
+      });
   });
-  readonly ticketCount = computed(() => this.groups().reduce((count, group) => count + group.tickets.length, 0));
+  readonly ticketCount = computed(() =>
+    this.groups().reduce((count, group) => count + group.tickets.length, 0),
+  );
   constructor() {
     toObservable(this.category)
       .pipe(
@@ -61,23 +75,16 @@ export class ExperimentalTicketsComponent {
           this.error.set('');
         }),
         switchMap((category) =>
-          timer(0, 60000).pipe(
-            filter((tick) => tick === 0 || !document.hidden),
-            switchMap(() => {
-              this.loading.set(true);
+          this.api.labExperiments(category as LotteryCategory).pipe(
+            tap((rows) => {
+              this.rows.set(rows);
+              this.loading.set(false);
               this.error.set('');
-              return this.api.labExperiments(category as LotteryCategory).pipe(
-                tap((rows) => {
-                  this.rows.set(rows);
-                  this.loading.set(false);
-                  this.error.set('');
-                }),
-                catchError(() => {
-                  this.loading.set(false);
-                  this.error.set('Chưa tải được vé thử nghiệm. Hệ thống sẽ thử lại.');
-                  return EMPTY;
-                }),
-              );
+            }),
+            catchError(() => {
+              this.loading.set(false);
+              this.error.set('Chưa tải được vé thử nghiệm. Hãy thử tải lại trang.');
+              return EMPTY;
             }),
           ),
         ),

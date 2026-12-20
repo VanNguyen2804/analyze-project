@@ -62,16 +62,22 @@
     <div class="notice" role="status">{{ copyMessage() }}</div>
   }
   @if (loading()) {
-    <div class="empty" role="status">Đang tải các dãy dự đoán và tỷ lệ lịch sử…</div>
+    <div class="empty prediction-loading" role="status">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      Đang cập nhật dự đoán chính… Các dãy đã tải và Vé thử nghiệm vẫn có thể xem trên trang.
+    </div>
   } @else if (!groups().length && !error()) {
     <div class="empty" role="status">
-      <h2>Chưa có dãy AI Lab cho kỳ tới</h2>
-      <p>Chờ AI Lab lưu đủ bộ dự đoán mới cho {{ category() }}. Trang tự cập nhật mỗi phút.</p>
+      <h2>Chưa có dãy dự đoán chính cho kỳ tới</h2>
+      <p>
+        Vé thử nghiệm và các thông tin khác vẫn hiển thị ở trên. Bấm Tải lại để kiểm tra dữ liệu mới
+        cho {{ category() }}.
+      </p>
     </div>
   }
 
   <div class="model-list">
-    @for (group of loading() ? [] : groups(); track group.cohort; let index = $index) {
+    @for (group of groups(); track group.cohort; let index = $index) {
       @let groupKey = group.targetDate + ':' + group.cohort;
       @let expanded = expandedGroup() === groupKey;
       @let tickets = prioritizedTickets(group);
@@ -178,7 +184,8 @@
                       {{ suggestion.add | number: '2.0-0' }} hạng {{ suggestion.addRank }}, số
                       {{ suggestion.remove | number: '2.0-0' }} hạng {{ suggestion.removeRank }}.
                       Học đến {{ suggestion.trainingThrough | date: 'dd/MM/yyyy' }}. Điểm xếp hạng
-                      không phải xác suất trúng. Cách thay này chưa được đối chứng bằng kết quả các kỳ cũ.
+                      không phải xác suất trúng. Cách thay này chưa được đối chứng bằng kết quả các
+                      kỳ cũ.
                     </small>
                   </aside>
                 } @else {
